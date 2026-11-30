@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: docker.io/pgvector/pgvector:0.8.7-pg18-bookworm
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-deskpilot}
+      POSTGRES_USER: ${POSTGRES_USER:-deskpilot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-deskpilot} -d ${POSTGRES_DB:-deskpilot}
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: docker.io/library/redis:8-alpine
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 10s
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
+  redis_data:

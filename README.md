@@ -1,0 +1,199 @@
+# DeskPilot API
+
+DeskPilot — AI Knowledge Assistant 的后端。当前处于 **E1：工程骨架与基础设施** 阶段，已完成配置、数据库、队列、HTTP 基础设施和健康检查，暂不包含业务模块。
+
+## 技术栈
+
+| 技术 | 当前版本 / 说明 |
+| --- | --- |
+| Node.js | 24.22.1（使用机器已有版本，未升级到 26） |
+| pnpm | 12.15.0 |
+| NestJS | 12.x，Express Adapter，ESM + Vitest |
+| TypeScript | 6.x，strict mode |
+| PostgreSQL | 18.7（容器） |
+| pgvector | 0.8.7 |
+| Redis | 8（容器） |
+| ORM / Migration | Drizzle ORM 0.45 + drizzle-kit 0.31 |
+| Queue | BullMQ 6 + `@nestjs/bullmq` 12 |
+| Config | `@nestjs/config` + Zod |
+| API Docs | `@nestjs/swagger` |
+| DTO Validation | `class-validator` + `class-transformer` |
+
+> Node、PostgreSQL、Redis 均沿用当前机器/项目中已有的版本，没有升级主版本。
+> 现有工程模板为 ESM + Vitest；本次沿用该工程配置，没有切换到 CommonJS/Jest。
+
+## 快速开始
+
+### 1. 前置条件
+
+- Node.js 24+
+- pnpm 12+
+- Podman（本项目使用 `podman compose`，实际调用 `podman-compose 1.6.0`）或 Docker Compose
+
+### 2. 配置环境变量
+
+```bash
+# 首次配置时复制；如果本地已有 .env，请保留现有文件，不要覆盖
+cp .env.example .env
+```
+
+如果本地已经有旧的数据卷，请让 `.env` 中的 `POSTGRES_PASSWORD`、`POSTGRES_DB` 和 `DATABASE_URL` 与数据卷初始化时保持一致，否则 PostgreSQL 会拒绝连接。当前仓库的本地 `.env` 已按现有开发数据卷配置。
+
+### 3. 启动 PostgreSQL 和 Redis
+
+```bash
+podman compose up -d
+podman compose ps
+```
+
+预期两个服务都是 `Up (healthy)`。PostgreSQL 映射到 `127.0.0.1:5432`，Redis 映射到 `127.0.0.1:6379`；如端口冲突，可在 `.env` 中修改 `POSTGRES_PORT` / `REDIS_PORT`，并同步修改 `DATABASE_URL`。
+
+### 4. 安装依赖、执行迁移、启动 API
+
+```bash
+pnpm install --frozen-lockfile
+pnpm db:migrate
+pnpm start:dev
+```
+
+应用默认监听 `http://127.0.0.1:3000`，所有业务路由统一位于 `/api/v1`。
+
+## API 端点
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/api/v1` | 默认欢迎信息 |
+| `POST` | `/api/v1/echo` | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
+| `GET` | `/api/v1/health/live` | Liveness，只检查进程是否可响应 |
+| `GET` | `/api/v1/health/ready` | Readiness，检查 PostgreSQL 和 Redis |
+| `GET` | `/api/v1/docs` | Swagger UI |
+| `GET` | `/api/v1/docs-json` | OpenAPI JSON |
+
+示例：
+
+```bash
+curl http://127.0.0.1:3000/api/v1/health/ready
+
+curl -X POST http://127.0.0.1:3000/api/v1/echo \
+  -H 'content-type: application/json' \
+  -d '{"message":"hello","tag":"smoke"}'
+```
+
+所有响应都会带 `x-request-id`；如果调用方传入合法的 `x-request-id`，服务会沿用该值。
+
+## 常用脚本
+
+| 命令 | 作用 |
+| --- | --- |
+| `pnpm start:dev` | 开发模式（watch） |
+| `pnpm build` | 编译到 `dist/` |
+| `pnpm start:prod` | 运行编译产物，带 source map |
+| `pnpm db:generate` | 根据 Drizzle schema 生成迁移 |
+| `pnpm db:migrate` | 应用迁移（包含 pgvector 扩展） |
+| `pnpm db:studio` | 打开 Drizzle Studio |
+| `pnpm test` | 单元测试 |
+| `pnpm test:e2e` | E2E 测试（需要 PostgreSQL 和 Redis 已启动） |
+| `pnpm lint` | oxlint 类型感知检查 |
+| `pnpm typecheck` | 全量 TypeScript 检查 |
+| `pnpm format` / `pnpm format:check` | Prettier 格式化 / 检查 |
+| `pnpm start:worker` | 启动独立 BullMQ worker 进程（需先 build） |
+| `pnpm start:worker:dev` | 开发模式启动 worker |
+
+## 目录结构
+
+```text
+src/
+├── main.ts                  # HTTP 入口
+├── worker.ts                # 独立 worker 入口
+├── app.module.ts            # 根模块
+├── app.setup.ts             # main 和 E2E 共用的 HTTP 配置
+├── app.controller.ts        # 默认控制器 + echo 校验示例
+├── config/                  # ConfigModule、Zod env schema
+├── database/                # pg Pool、Drizzle Provider、DatabaseService
+│   └── schema/              # Drizzle schema（后续业务表从这里扩展）
+├── infrastructure/
+│   ├── queue/               # BullMQ 注册、测试队列和 Worker
+│   └── redis/               # ioredis 客户端与健康检查
+├── health/                  # Liveness / Readiness
+└── common/
+    ├── dto/                 # DTO
+    ├── filters/             # 统一异常响应
+    ├── interceptors/        # HTTP 请求日志
+    ├── logger/              # JSON 结构化日志
+    ├── middleware/          # Request ID
+    └── utils/
+drizzle/                     # 迁移 SQL 和 meta
+test/                        # E2E 测试
+```
+
+## 环境变量
+
+| 变量 | 必填 | 说明 |
+| --- | --- | --- |
+| `NODE_ENV` | 否 | `development` / `test` / `production`，默认 `development` |
+| `PORT` | 否 | API 端口，默认 `3000` |
+| `POSTGRES_DB` | 否 | 默认 `deskpilot` |
+| `POSTGRES_USER` | 否 | 默认 `deskpilot` |
+| `POSTGRES_PASSWORD` | **是** | 本地开发密码 |
+| `POSTGRES_PORT` | 否 | 默认 `5432` |
+| `DATABASE_URL` | **是** | PostgreSQL 连接串 |
+| `REDIS_HOST` | 否 | 默认 `127.0.0.1` |
+| `REDIS_PORT` | 否 | 默认 `6379` |
+| `REDIS_PASSWORD` | 否 | 未设置时为空 |
+| `REDIS_DB` | 否 | 默认 `0` |
+| `SWAGGER_ENABLED` | 否 | `true` / `false`，默认 `true` |
+
+缺少必填变量时，ConfigModule 会在启动阶段失败并打印字段名，而不是等到第一次访问数据库才报错。
+
+## 数据库与迁移
+
+Drizzle 配置位于 `drizzle.config.ts`，迁移输出目录为 `drizzle/`。
+
+- `drizzle/0000_enable_pgvector.sql` 启用 `vector` 扩展，已纳入迁移流程。
+- 修改 `src/database/schema/index.ts` 后执行 `pnpm db:generate` 生成新迁移，再执行 `pnpm db:migrate`。
+- 不要依赖手工在容器内执行 `CREATE EXTENSION`；迁移是可重复的初始化路径。
+
+验证 pgvector：
+
+```bash
+podman exec deskpilot_postgres_1 psql -U deskpilot -d deskpilot_dev \
+  -c "SELECT extversion FROM pg_extension WHERE extname = 'vector';"
+```
+
+## 测试
+
+E2E 测试会连接真实的 PostgreSQL、Redis 和 BullMQ，请先启动容器并执行迁移：
+
+```bash
+podman compose up -d
+pnpm db:migrate
+pnpm test
+pnpm test:e2e
+```
+
+覆盖范围：
+
+- 环境变量校验（缺失字段、端口、默认值）。
+- `GET /api/v1`、DTO 校验、统一 400 错误格式。
+- Request ID 透传与响应头。
+- Swagger UI 可访问。
+- Liveness / Readiness。
+- BullMQ 测试 Job 的生产与消费。
+
+## 安全与日志
+
+- `.env` 和 `.env.*` 已被 Git 忽略，仅 `.env.example` 可提交。
+- 生产环境使用环境变量或 Secret Manager 提供数据库/Redis 密码，不要复用本地密码。
+- 结构化 JSON 日志不会记录请求体、密码、Token 或 API Key。
+- 5xx 错误对外只返回通用消息，详细堆栈只写入服务端日志。
+
+## 当前阶段状态
+
+- [x] ConfigModule + Zod 启动时校验
+- [x] Drizzle Pool / DatabaseService / `SELECT 1` 探活
+- [x] pgvector 扩展通过 Migration 启用
+- [x] BullMQ 测试队列的生产与消费
+- [x] 全局前缀、ValidationPipe、统一异常响应、JSON 日志、Request ID、Swagger
+- [x] Liveness / Readiness
+- [x] 单元测试和 E2E 测试
+- [ ] E2：Auth + Workspace + Membership（下一阶段）
