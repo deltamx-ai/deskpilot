@@ -11,6 +11,8 @@ export const redisProviders: Provider[] = [
     inject: [ConfigService],
     useFactory: (configService: ConfigService): Redis => {
       const password = configService.get<string>('REDIS_PASSWORD');
+      const timeoutMs =
+        configService.get<number>('HEALTH_REDIS_TIMEOUT_MS') ?? 1_000;
 
       const client = new Redis({
         host: configService.getOrThrow<string>('REDIS_HOST'),
@@ -18,9 +20,10 @@ export const redisProviders: Provider[] = [
         ...(password ? { password } : {}),
         db: configService.get<number>('REDIS_DB') ?? 0,
         lazyConnect: true,
-        connectTimeout: 2_000,
+        connectTimeout: timeoutMs,
+        commandTimeout: timeoutMs,
         maxRetriesPerRequest: 1,
-        retryStrategy: (times: number) => Math.min(times * 200, 2_000),
+        retryStrategy: (times: number) => (times > 1 ? null : 100),
       });
 
       client.on('error', (error: Error) => {

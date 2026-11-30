@@ -5,7 +5,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
 import { DRIZZLE } from './../src/database/database.constants.js';
-import { DatabaseService } from './../src/database/database.service.js';
+import { HealthDatabaseProbe } from './../src/health/health-database.probe.js';
 import { RedisService } from './../src/infrastructure/redis/redis.service.js';
 
 describe('Health (e2e)', () => {
@@ -56,7 +56,7 @@ describe('Health (e2e)', () => {
     const failingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(DatabaseService)
+      .overrideProvider(HealthDatabaseProbe)
       .useValue({ ping: vi.fn().mockRejectedValue(new Error('down')) })
       .overrideProvider(RedisService)
       .useValue({ ping: vi.fn().mockRejectedValue(new Error('down')) })

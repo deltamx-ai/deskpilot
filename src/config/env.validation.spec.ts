@@ -16,6 +16,9 @@ describe('validateEnv', () => {
     expect(env.POSTGRES_PORT).toBe(5432);
     expect(env.REDIS_HOST).toBe('127.0.0.1');
     expect(env.REDIS_PORT).toBe(6379);
+    expect(env.HEALTH_CHECK_TIMEOUT_MS).toBe(3000);
+    expect(env.HEALTH_DB_TIMEOUT_MS).toBe(1500);
+    expect(env.HEALTH_REDIS_TIMEOUT_MS).toBe(1000);
     expect(env.SWAGGER_ENABLED).toBe(true);
   });
 
@@ -29,6 +32,26 @@ describe('validateEnv', () => {
     expect(() =>
       validateEnv({ ...validEnvironment, PORT: 'not-a-port' }),
     ).toThrow(/PORT/);
+  });
+
+  it('rejects a DB probe budget that is not smaller than the readiness budget', () => {
+    expect(() =>
+      validateEnv({
+        ...validEnvironment,
+        HEALTH_CHECK_TIMEOUT_MS: '3000',
+        HEALTH_DB_TIMEOUT_MS: '3000',
+      }),
+    ).toThrow(/HEALTH_DB_TIMEOUT_MS/);
+  });
+
+  it('rejects a Redis probe budget that is not smaller than the readiness budget', () => {
+    expect(() =>
+      validateEnv({
+        ...validEnvironment,
+        HEALTH_CHECK_TIMEOUT_MS: '1000',
+        HEALTH_REDIS_TIMEOUT_MS: '1000',
+      }),
+    ).toThrow(/HEALTH_REDIS_TIMEOUT_MS/);
   });
 
   it('treats an empty Redis password as undefined', () => {

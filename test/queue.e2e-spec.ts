@@ -2,6 +2,7 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
+import { QueueWorkerModule } from './../src/infrastructure/queue/queue-worker.module.js';
 import { QueueService } from './../src/infrastructure/queue/queue.service.js';
 
 describe('Queue (e2e)', () => {
@@ -10,7 +11,7 @@ describe('Queue (e2e)', () => {
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
+      imports: [AppModule, QueueWorkerModule],
     }).compile();
 
     app = moduleFixture.createNestApplication();

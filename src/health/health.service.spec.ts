@@ -1,15 +1,24 @@
-import type { DatabaseService } from '../database/database.service.js';
+import type { ConfigService } from '@nestjs/config';
 import type { RedisService } from '../infrastructure/redis/redis.service.js';
+import { HealthDatabaseProbe } from './health-database.probe.js';
 import { HealthService } from './health.service.js';
 
 function createService(
   databasePing: () => Promise<void>,
   redisPing: () => Promise<void>,
+  timeoutMs = 3_000,
 ): HealthService {
-  const database = { ping: vi.fn(databasePing) } as unknown as DatabaseService;
+  const database = {
+    ping: vi.fn(databasePing),
+  } as unknown as HealthDatabaseProbe;
   const redis = { ping: vi.fn(redisPing) } as unknown as RedisService;
+  const config = {
+    get: vi.fn((key: string) =>
+      key === 'HEALTH_CHECK_TIMEOUT_MS' ? timeoutMs : undefined,
+    ),
+  } as unknown as ConfigService;
 
-  return new HealthService(database, redis);
+  return new HealthService(database, redis, config);
 }
 
 describe('HealthService', () => {
@@ -63,5 +72,20 @@ describe('HealthService', () => {
     expect(report.status).toBe('error');
     expect(report.checks.database.status).toBe('up');
     expect(report.checks.redis.status).toBe('down');
+  });
+
+  it('bounds a hung probe by the configured readiness budget', async () => {
+    const service = createService(
+      () => new Promise<void>(() => undefined),
+      async () => undefined,
+      20,
+    );
+    const startedAt = Date.now();
+
+    const report = await service.readiness();
+
+    expect(report.status).toBe('error');
+    expect(report.checks.database.status).toBe('down');
+    expect(Date.now() - startedAt).toBeLessThan(500);
   });
 });

@@ -1,6 +1,6 @@
 # DeskPilot 项目审查报告
 
-> **状态更新（2026-11-30）：** E1.3–E1.7 已在当前工作区补全，包含 ConfigModule/Zod、DatabaseModule/Drizzle、QueueModule、HTTP 基础设施、Health 与测试。本报告是 2026-11-29 的初始审查快照，当前实现与验证结果以 README 和代码为准。
+> **状态更新（2026-11-30）：** E1.3–E1.7 已在当前工作区补全，包含 ConfigModule/Zod、DatabaseModule/Drizzle、QueueModule、HTTP 基础设施、Health 与测试；后续 P2/P3 修复也已执行，见 [后续操作计划](../plan/2026-11-30-review-followup-action-plan.md)。本报告是 2026-11-29 的初始审查快照，当前实现与验证结果以 README 和代码为准。
 
 - **审查日期**：2026-11-29
 - **审查对象**：`/home/delta/workspace/ai/deskpilot`

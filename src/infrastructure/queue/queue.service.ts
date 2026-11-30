@@ -60,8 +60,4 @@ export class QueueService {
 
     throw new Error(`Timed out waiting for test job ${jobId}`);
   }
-
-  async clearTestQueue(): Promise<void> {
-    await this.testQueue.obliterate({ force: true });
-  }
 }

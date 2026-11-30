@@ -4,7 +4,6 @@ import {
   Logger,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
 import type { Pool } from 'pg';
 import { DRIZZLE, PG_POOL } from './database.constants.js';
 import type { Database } from './database.types.js';
@@ -19,10 +18,8 @@ export class DatabaseService implements OnApplicationShutdown {
     @Inject(PG_POOL) private readonly pool: Pool,
   ) {}
 
-  /** Lightweight connectivity probe used by readiness checks and tests. */
-  async ping(): Promise<void> {
-    await this.db.execute(sql`SELECT 1`);
-  }
+  // Readiness checks use HealthDatabaseProbe, which has a dedicated short
+  // connection/query timeout. This service owns the application Drizzle pool.
 
   async onApplicationShutdown(): Promise<void> {
     if (this.closed) {

@@ -1,10 +1,13 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { QueueService } from './queue.service.js';
 import { QUEUE_NAMES } from './queue.constants.js';
-import { TestQueueProcessor } from './test-queue.processor.js';
+import { QueueService } from './queue.service.js';
 
+/**
+ * Producer-side queue wiring. Consumers live in QueueWorkerModule and are
+ * only registered by the worker process.
+ */
 @Module({
   imports: [
     BullModule.forRootAsync({
@@ -25,7 +28,7 @@ import { TestQueueProcessor } from './test-queue.processor.js';
     }),
     BullModule.registerQueue({ name: QUEUE_NAMES.TEST }),
   ],
-  providers: [QueueService, TestQueueProcessor],
+  providers: [QueueService],
   exports: [QueueService, BullModule],
 })
 export class QueueModule {}

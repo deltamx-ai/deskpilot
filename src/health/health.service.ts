@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { DatabaseService } from '../database/database.service.js';
+import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../infrastructure/redis/redis.service.js';
 import { withTimeout } from '../common/utils/with-timeout.js';
+import { HealthDatabaseProbe } from './health-database.probe.js';
 
 export interface ReadinessCheck {
   status: 'up' | 'down';
@@ -19,10 +20,16 @@ export interface ReadinessReport {
 export class HealthService {
   private readonly logger = new Logger(HealthService.name);
 
+  private readonly timeoutMs: number;
+
   constructor(
-    private readonly databaseService: DatabaseService,
+    private readonly databaseProbe: HealthDatabaseProbe,
     private readonly redisService: RedisService,
-  ) {}
+    configService: ConfigService,
+  ) {
+    this.timeoutMs =
+      configService.get<number>('HEALTH_CHECK_TIMEOUT_MS') ?? 3_000;
+  }
 
   liveness(): {
     status: 'ok';
@@ -38,7 +45,7 @@ export class HealthService {
 
   async readiness(): Promise<ReadinessReport> {
     const [database, redis] = await Promise.all([
-      this.check('database', () => this.databaseService.ping()),
+      this.check('database', () => this.databaseProbe.ping()),
       this.check('redis', () => this.redisService.ping()),
     ]);
 
@@ -62,7 +69,11 @@ export class HealthService {
     const startedAt = Date.now();
 
     try {
-      await withTimeout(probe(), 3_000, `${name} readiness check timed out`);
+      await withTimeout(
+        probe(),
+        this.timeoutMs,
+        `${name} readiness check timed out`,
+      );
       return { status: 'up', durationMs: Date.now() - startedAt };
     } catch (error) {
       // Keep the failure detail in server logs; do not expose connection

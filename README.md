@@ -4,20 +4,20 @@ DeskPilot — AI Knowledge Assistant 的后端。当前处于 **E1：工程骨�
 
 ## 技术栈
 
-| 技术 | 当前版本 / 说明 |
-| --- | --- |
-| Node.js | 24.22.1（使用机器已有版本，未升级到 26） |
-| pnpm | 12.15.0 |
-| NestJS | 12.x，Express Adapter，ESM + Vitest |
-| TypeScript | 6.x，strict mode |
-| PostgreSQL | 18.7（容器） |
-| pgvector | 0.8.7 |
-| Redis | 8（容器） |
-| ORM / Migration | Drizzle ORM 0.45 + drizzle-kit 0.31 |
-| Queue | BullMQ 6 + `@nestjs/bullmq` 12 |
-| Config | `@nestjs/config` + Zod |
-| API Docs | `@nestjs/swagger` |
-| DTO Validation | `class-validator` + `class-transformer` |
+| 技术            | 当前版本 / 说明                          |
+| --------------- | ---------------------------------------- |
+| Node.js         | 24.22.1（使用机器已有版本，未升级到 26） |
+| pnpm            | 12.15.0                                  |
+| NestJS          | 12.x，Express Adapter，ESM + Vitest      |
+| TypeScript      | 6.x，strict mode                         |
+| PostgreSQL      | 18.7（容器）                             |
+| pgvector        | 0.8.7                                    |
+| Redis           | 8（容器）                                |
+| ORM / Migration | Drizzle ORM 0.45 + drizzle-kit 0.31      |
+| Queue           | BullMQ 6 + `@nestjs/bullmq` 12           |
+| Config          | `@nestjs/config` + Zod                   |
+| API Docs        | `@nestjs/swagger`                        |
+| DTO Validation  | `class-validator` + `class-transformer`  |
 
 > Node、PostgreSQL、Redis 均沿用当前机器/项目中已有的版本，没有升级主版本。
 > 现有工程模板为 ESM + Vitest；本次沿用该工程配置，没有切换到 CommonJS/Jest。
@@ -60,14 +60,14 @@ pnpm start:dev
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-| --- | --- | --- |
-| `GET` | `/api/v1` | 默认欢迎信息 |
-| `POST` | `/api/v1/echo` | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
-| `GET` | `/api/v1/health/live` | Liveness，只检查进程是否可响应 |
-| `GET` | `/api/v1/health/ready` | Readiness，检查 PostgreSQL 和 Redis |
-| `GET` | `/api/v1/docs` | Swagger UI |
-| `GET` | `/api/v1/docs-json` | OpenAPI JSON |
+| 方法   | 路径                   | 说明                                                 |
+| ------ | ---------------------- | ---------------------------------------------------- |
+| `GET`  | `/api/v1`              | 默认欢迎信息                                         |
+| `POST` | `/api/v1/echo`         | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
+| `GET`  | `/api/v1/health/live`  | Liveness，只检查进程是否可响应                       |
+| `GET`  | `/api/v1/health/ready` | Readiness，检查 PostgreSQL 和 Redis                  |
+| `GET`  | `/api/v1/docs`         | Swagger UI                                           |
+| `GET`  | `/api/v1/docs-json`    | OpenAPI JSON                                         |
 
 示例：
 
@@ -83,21 +83,21 @@ curl -X POST http://127.0.0.1:3000/api/v1/echo \
 
 ## 常用脚本
 
-| 命令 | 作用 |
-| --- | --- |
-| `pnpm start:dev` | 开发模式（watch） |
-| `pnpm build` | 编译到 `dist/` |
-| `pnpm start:prod` | 运行编译产物，带 source map |
-| `pnpm db:generate` | 根据 Drizzle schema 生成迁移 |
-| `pnpm db:migrate` | 应用迁移（包含 pgvector 扩展） |
-| `pnpm db:studio` | 打开 Drizzle Studio |
-| `pnpm test` | 单元测试 |
-| `pnpm test:e2e` | E2E 测试（需要 PostgreSQL 和 Redis 已启动） |
-| `pnpm lint` | oxlint 类型感知检查 |
-| `pnpm typecheck` | 全量 TypeScript 检查 |
-| `pnpm format` / `pnpm format:check` | Prettier 格式化 / 检查 |
-| `pnpm start:worker` | 启动独立 BullMQ worker 进程（需先 build） |
-| `pnpm start:worker:dev` | 开发模式启动 worker |
+| 命令                                | 作用                                        |
+| ----------------------------------- | ------------------------------------------- |
+| `pnpm start:dev`                    | 开发模式（watch）                           |
+| `pnpm build`                        | 编译到 `dist/`                              |
+| `pnpm start:prod`                   | 运行编译产物，带 source map                 |
+| `pnpm db:generate`                  | 根据 Drizzle schema 生成迁移                |
+| `pnpm db:migrate`                   | 应用迁移（包含 pgvector 扩展）              |
+| `pnpm db:studio`                    | 打开 Drizzle Studio                         |
+| `pnpm test`                         | 单元测试                                    |
+| `pnpm test:e2e`                     | E2E 测试（需要 PostgreSQL 和 Redis 已启动） |
+| `pnpm lint`                         | oxlint 类型感知检查                         |
+| `pnpm typecheck`                    | 全量 TypeScript 检查                        |
+| `pnpm format` / `pnpm format:check` | Prettier 格式化 / 检查                      |
+| `pnpm start:worker`                 | 启动独立 BullMQ worker 进程（需先 build）   |
+| `pnpm start:worker:dev`             | 开发模式启动 worker                         |
 
 ## 目录结构
 
@@ -112,7 +112,7 @@ src/
 ├── database/                # pg Pool、Drizzle Provider、DatabaseService
 │   └── schema/              # Drizzle schema（后续业务表从这里扩展）
 ├── infrastructure/
-│   ├── queue/               # BullMQ 注册、测试队列和 Worker
+│   ├── queue/               # QueueModule（生产者）/ QueueWorkerModule（消费者）
 │   └── redis/               # ioredis 客户端与健康检查
 ├── health/                  # Liveness / Readiness
 └── common/
@@ -128,22 +128,29 @@ test/                        # E2E 测试
 
 ## 环境变量
 
-| 变量 | 必填 | 说明 |
-| --- | --- | --- |
-| `NODE_ENV` | 否 | `development` / `test` / `production`，默认 `development` |
-| `PORT` | 否 | API 端口，默认 `3000` |
-| `POSTGRES_DB` | 否 | 默认 `deskpilot` |
-| `POSTGRES_USER` | 否 | 默认 `deskpilot` |
-| `POSTGRES_PASSWORD` | **是** | 本地开发密码 |
-| `POSTGRES_PORT` | 否 | 默认 `5432` |
-| `DATABASE_URL` | **是** | PostgreSQL 连接串 |
-| `REDIS_HOST` | 否 | 默认 `127.0.0.1` |
-| `REDIS_PORT` | 否 | 默认 `6379` |
-| `REDIS_PASSWORD` | 否 | 未设置时为空 |
-| `REDIS_DB` | 否 | 默认 `0` |
-| `SWAGGER_ENABLED` | 否 | `true` / `false`，默认 `true` |
+| 变量                      | 必填   | 说明                                                      |
+| ------------------------- | ------ | --------------------------------------------------------- |
+| `NODE_ENV`                | 否     | `development` / `test` / `production`，默认 `development` |
+| `PORT`                    | 否     | API 端口，默认 `3000`                                     |
+| `POSTGRES_DB`             | 否     | 默认 `deskpilot`                                          |
+| `POSTGRES_USER`           | 否     | 默认 `deskpilot`                                          |
+| `POSTGRES_PASSWORD`       | **是** | 本地开发密码                                              |
+| `POSTGRES_PORT`           | 否     | 默认 `5432`                                               |
+| `DATABASE_URL`            | **是** | PostgreSQL 连接串                                         |
+| `REDIS_HOST`              | 否     | 默认 `127.0.0.1`                                          |
+| `REDIS_PORT`              | 否     | 默认 `6379`                                               |
+| `REDIS_PASSWORD`          | 否     | 未设置时为空                                              |
+| `REDIS_DB`                | 否     | 默认 `0`                                                  |
+| `HEALTH_CHECK_TIMEOUT_MS` | 否     | readiness 总预算，默认 `3000`                             |
+| `HEALTH_DB_TIMEOUT_MS`    | 否     | DB 探测连接/查询超时，默认 `1500`                         |
+| `HEALTH_REDIS_TIMEOUT_MS` | 否     | Redis 探测连接/命令超时，默认 `1000`                      |
+| `SWAGGER_ENABLED`         | 否     | `true` / `false`，默认 `true`                             |
 
 缺少必填变量时，ConfigModule 会在启动阶段失败并打印字段名，而不是等到第一次访问数据库才报错。
+
+`HEALTH_DB_TIMEOUT_MS` 和 `HEALTH_REDIS_TIMEOUT_MS` 必须小于 `HEALTH_CHECK_TIMEOUT_MS`，否则环境变量校验会拒绝启动。
+
+> 队列消费者只在 worker 进程注册：API 只导入 `QueueModule`，worker 导入 `QueueWorkerModule`。不要把 `QueueWorkerModule` 加入 `AppModule`。
 
 ## 数据库与迁移
 
@@ -179,6 +186,7 @@ pnpm test:e2e
 - Swagger UI 可访问。
 - Liveness / Readiness。
 - BullMQ 测试 Job 的生产与消费。
+- API-only 进程不会注册队列消费者；只有 worker 测试模块会消费 Job。
 
 ## 安全与日志
 
