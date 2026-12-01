@@ -1,4 +1,6 @@
+import 'dotenv/config';
 import { defineConfig } from 'vitest/config';
+import { testDatabaseUrl, testRedisDb } from './test/test-environment.js';
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -7,5 +9,22 @@ export default defineConfig({
     root: './',
     include: ['**/*.e2e-spec.ts'],
     fileParallelism: false,
+    globalSetup: ['./test/global-setup.ts'],
+    setupFiles: ['./test/setup.ts'],
+    env: {
+      NODE_ENV: 'test',
+      DATABASE_URL: testDatabaseUrl,
+      POSTGRES_PASSWORD: process.env.POSTGRES_PASSWORD ?? 'test-password',
+      JWT_ACCESS_SECRET:
+        process.env.JWT_ACCESS_SECRET ??
+        'test-jwt-access-secret-at-least-32-characters',
+      REDIS_DB: String(testRedisDb),
+      SWAGGER_ENABLED: 'true',
+      CORS_ORIGINS: 'https://allowed.example',
+      BODY_LIMIT: '100kb',
+      TRUST_PROXY: 'false',
+      AUTH_THROTTLE_LIMIT: '5',
+      AUTH_THROTTLE_TTL_MS: '60000',
+    },
   },
 });

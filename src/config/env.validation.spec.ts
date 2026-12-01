@@ -23,7 +23,11 @@ describe('validateEnv', () => {
     expect(env.JWT_ISSUER).toBe('deskpilot');
     expect(env.JWT_AUDIENCE).toBe('deskpilot-api');
     expect(env.JWT_ACCESS_TTL_SECONDS).toBe(900);
-    expect(env.SWAGGER_ENABLED).toBe(true);
+    expect(env.SWAGGER_ENABLED).toBe(false);
+    expect(env.CORS_ORIGINS).toBe('');
+    expect(env.TRUST_PROXY).toBe(false);
+    expect(env.BODY_LIMIT).toBe('100kb');
+    expect(env.THROTTLE_LIMIT).toBe(100);
   });
 
   it('fails with a clear error when DATABASE_URL is missing', () => {
@@ -36,6 +40,16 @@ describe('validateEnv', () => {
     expect(() =>
       validateEnv({ ...validEnvironment, PORT: 'not-a-port' }),
     ).toThrow(/PORT/);
+  });
+
+  it('rejects Swagger in production', () => {
+    expect(() =>
+      validateEnv({
+        ...validEnvironment,
+        NODE_ENV: 'production',
+        SWAGGER_ENABLED: 'true',
+      }),
+    ).toThrow(/SWAGGER_ENABLED/);
   });
 
   it('rejects a DB probe budget that is not smaller than the readiness budget', () => {

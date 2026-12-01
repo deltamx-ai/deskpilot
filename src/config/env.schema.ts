@@ -56,8 +56,29 @@ export const envSchema = z
 
     SWAGGER_ENABLED: z
       .enum(['true', 'false'])
-      .default('true')
+      .default('false')
       .transform((value) => value === 'true'),
+
+    CORS_ORIGINS: z.string().default(''),
+    TRUST_PROXY: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    BODY_LIMIT: z.string().min(1).default('100kb'),
+    THROTTLE_TTL_MS: z.coerce
+      .number()
+      .int()
+      .min(1_000)
+      .max(3_600_000)
+      .default(60_000),
+    THROTTLE_LIMIT: z.coerce.number().int().min(1).max(100_000).default(100),
+    AUTH_THROTTLE_TTL_MS: z.coerce
+      .number()
+      .int()
+      .min(1_000)
+      .max(3_600_000)
+      .default(60_000),
+    AUTH_THROTTLE_LIMIT: z.coerce.number().int().min(1).max(1_000).default(5),
   })
   .refine((env) => env.HEALTH_DB_TIMEOUT_MS < env.HEALTH_CHECK_TIMEOUT_MS, {
     message:
@@ -68,6 +89,10 @@ export const envSchema = z
     message:
       'HEALTH_REDIS_TIMEOUT_MS must be smaller than HEALTH_CHECK_TIMEOUT_MS',
     path: ['HEALTH_REDIS_TIMEOUT_MS'],
+  })
+  .refine((env) => !(env.NODE_ENV === 'production' && env.SWAGGER_ENABLED), {
+    message: 'SWAGGER_ENABLED must be false when NODE_ENV=production',
+    path: ['SWAGGER_ENABLED'],
   });
 
 export type Env = z.infer<typeof envSchema>;

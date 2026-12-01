@@ -16,7 +16,7 @@ describe('Health (e2e)', () => {
       imports: [AppModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication({ bodyParser: false });
     configureApp(app);
     await app.init();
   });
@@ -62,7 +62,9 @@ describe('Health (e2e)', () => {
       .useValue({ ping: vi.fn().mockRejectedValue(new Error('down')) })
       .compile();
 
-    const failingApp = failingModule.createNestApplication();
+    const failingApp = failingModule.createNestApplication({
+      bodyParser: false,
+    });
     configureApp(failingApp);
     await failingApp.init();
 

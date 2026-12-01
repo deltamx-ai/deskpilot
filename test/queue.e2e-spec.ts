@@ -14,7 +14,7 @@ describe('Queue (e2e)', () => {
       imports: [AppModule, QueueWorkerModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication({ bodyParser: false });
     configureApp(app);
     await app.init();
     queueService = app.get(QueueService);

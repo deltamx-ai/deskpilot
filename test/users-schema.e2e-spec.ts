@@ -38,7 +38,7 @@ describe('Users schema (e2e)', () => {
       imports: [AppConfigModule, DatabaseModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication({ bodyParser: false });
     await app.init();
     db = app.get<Database>(DRIZZLE);
   });

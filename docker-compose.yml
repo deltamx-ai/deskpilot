@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 30s
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-deskpilot}
+      POSTGRES_DB: ${POSTGRES_DB:-deskpilot_dev}
       POSTGRES_USER: ${POSTGRES_USER:-deskpilot}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
@@ -15,7 +15,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - pg_isready -U ${POSTGRES_USER:-deskpilot} -d ${POSTGRES_DB:-deskpilot}
+        - pg_isready -U ${POSTGRES_USER:-deskpilot} -d ${POSTGRES_DB:-deskpilot_dev}
       interval: 5s
       timeout: 5s
       retries: 10

@@ -14,7 +14,7 @@ describe('Queue API-only process (e2e)', () => {
       imports: [AppModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication({ bodyParser: false });
     configureApp(app);
     await app.init();
     queueService = app.get(QueueService);

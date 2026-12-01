@@ -7,9 +7,11 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Public } from '../auth/decorators/public.decorator.js';
+import { SkipThrottle } from '@nestjs/throttler';
 import { HealthService, type ReadinessReport } from './health.service.js';
 
 @Public()
+@SkipThrottle()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {

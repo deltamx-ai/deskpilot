@@ -4,24 +4,22 @@ DeskPilot — AI Knowledge Assistant 的后端。E1 工程骨架与基础设施�
 
 ## 技术栈
 
-| 技术            | 当前版本 / 说明                          |
-| --------------- | ---------------------------------------- |
-| Node.js         | 24.22.1（使用机器已有版本，未升级到 26） |
-| pnpm            | 12.15.0                                  |
-| NestJS          | 12.x，Express Adapter，ESM + Vitest      |
-| TypeScript      | 6.x，strict mode                         |
-| PostgreSQL      | 18.7（容器）                             |
-| pgvector        | 0.8.7                                    |
-| Redis           | 8（容器）                                |
-| ORM / Migration | Drizzle ORM 0.45 + drizzle-kit 0.31      |
-| Queue           | BullMQ 6 + `@nestjs/bullmq` 12           |
-| Config          | `@nestjs/config` + Zod                   |
-| API Docs        | `@nestjs/swagger`                        |
-| DTO Validation  | `class-validator` + `class-transformer`  |
-| Authentication  | `@nestjs/jwt` 12 + Argon2id              |
+| 技术            | 说明                                    |
+| --------------- | --------------------------------------- |
+| Node.js         | 24.x（engines `>=24`）                  |
+| pnpm            | 12.x                                    |
+| NestJS          | 12.x，Express Adapter，ESM + Vitest     |
+| TypeScript      | 6.x，strict mode                        |
+| PostgreSQL      | 18 + pgvector                           |
+| Redis           | 8                                       |
+| ORM / Migration | Drizzle ORM + drizzle-kit               |
+| Queue           | BullMQ + `@nestjs/bullmq`               |
+| Config          | `@nestjs/config` + Zod                  |
+| API Docs        | `@nestjs/swagger`                       |
+| DTO Validation  | `class-validator` + `class-transformer` |
+| Authentication  | `@nestjs/jwt` + Argon2id                |
 
-> Node、PostgreSQL、Redis 均沿用当前机器/项目中已有的版本，没有升级主版本。
-> 现有工程模板为 ESM + Vitest；本次沿用该工程配置，没有切换到 CommonJS/Jest。
+技术决策与版本基线见 [技术决策记录](doc/design/decisions.md)。
 
 ## 快速开始
 
@@ -38,7 +36,7 @@ DeskPilot — AI Knowledge Assistant 的后端。E1 工程骨架与基础设施�
 cp .env.example .env
 ```
 
-如果本地已经有旧的数据卷，请让 `.env` 中的 `POSTGRES_PASSWORD`、`POSTGRES_DB` 和 `DATABASE_URL` 与数据卷初始化时保持一致，否则 PostgreSQL 会拒绝连接。当前仓库的本地 `.env` 已按现有开发数据卷配置。
+`.env.example` 是对外的事实来源。如果使用已有数据卷，请让 `POSTGRES_PASSWORD`、`POSTGRES_DB` 和 `DATABASE_URL` 与数据卷初始化时保持一致。
 
 ### 3. 启动 PostgreSQL 和 Redis
 
@@ -143,11 +141,13 @@ test/                        # E2E 测试
 | ------------------------- | ------ | --------------------------------------------------------- |
 | `NODE_ENV`                | 否     | `development` / `test` / `production`，默认 `development` |
 | `PORT`                    | 否     | API 端口，默认 `3000`                                     |
-| `POSTGRES_DB`             | 否     | 默认 `deskpilot`                                          |
+| `POSTGRES_DB`             | 否     | 默认 `deskpilot_dev`                                      |
 | `POSTGRES_USER`           | 否     | 默认 `deskpilot`                                          |
 | `POSTGRES_PASSWORD`       | **是** | 本地开发密码                                              |
 | `POSTGRES_PORT`           | 否     | 默认 `5432`                                               |
 | `DATABASE_URL`            | **是** | PostgreSQL 连接串                                         |
+| `DATABASE_URL_TEST`       | 否     | E2E 测试库；默认从数据库名派生 `_test` 库                 |
+| `REDIS_DB_TEST`           | 否     | E2E 测试 Redis DB，默认 `1`                               |
 | `REDIS_HOST`              | 否     | 默认 `127.0.0.1`                                          |
 | `REDIS_PORT`              | 否     | 默认 `6379`                                               |
 | `REDIS_PASSWORD`          | 否     | 未设置时为空                                              |
@@ -159,7 +159,14 @@ test/                        # E2E 测试
 | `JWT_ISSUER`              | 否     | 默认 `deskpilot`                                          |
 | `JWT_AUDIENCE`            | 否     | 默认 `deskpilot-api`                                      |
 | `JWT_ACCESS_TTL_SECONDS`  | 否     | Access Token 有效期，默认 `900`                           |
-| `SWAGGER_ENABLED`         | 否     | `true` / `false`，默认 `true`                             |
+| `SWAGGER_ENABLED`         | 否     | `true` / `false`，默认 `false`；生产环境必须为 `false`    |
+| `CORS_ORIGINS`            | 否     | 逗号分隔白名单，默认空（不允许跨域）                      |
+| `TRUST_PROXY`             | 否     | 反向代理后设为 `true`，默认 `false`                       |
+| `BODY_LIMIT`              | 否     | JSON/URL-encoded 请求体上限，默认 `100kb`                 |
+| `THROTTLE_TTL_MS`         | 否     | 全局限流窗口，默认 `60000`                                |
+| `THROTTLE_LIMIT`          | 否     | 全局限流上限，默认 `100`                                  |
+| `AUTH_THROTTLE_TTL_MS`    | 否     | 登录/注册限流窗口，默认 `60000`                           |
+| `AUTH_THROTTLE_LIMIT`     | 否     | 登录/注册限流上限，默认 `5`                               |
 
 缺少必填变量时，ConfigModule 会在启动阶段失败并打印字段名，而不是等到第一次访问数据库才报错。
 
@@ -178,17 +185,28 @@ Drizzle 配置位于 `drizzle.config.ts`，迁移输出目录为 `drizzle/`。
 验证 pgvector：
 
 ```bash
-podman exec deskpilot_postgres_1 psql -U deskpilot -d deskpilot_dev \
+podman compose exec postgres psql -U deskpilot -d deskpilot_dev \
+  -c "SELECT extversion FROM pg_extension WHERE extname = 'vector';"
+
+# Docker Compose 等价命令
+docker compose exec postgres psql -U deskpilot -d deskpilot_dev \
   -c "SELECT extversion FROM pg_extension WHERE extname = 'vector';"
 ```
 
+## 文档
+
+- [技术决策记录](doc/design/decisions.md)
+- [E2.1 User + Authentication 设计](doc/design/e2.1-user-auth-decisions.md)
+- [部署基线](doc/deployment.md)
+- [修复计划执行记录](doc/plan/2026-12-02-fix-plan-execution.md)
+- [审查报告](doc/review/2026-11-29-project-review.md)
+
 ## 测试
 
-E2E 测试会连接真实的 PostgreSQL、Redis 和 BullMQ，请先启动容器并执行迁移：
+E2E 测试会连接真实的 PostgreSQL、Redis 和 BullMQ。请先启动容器；测试的 `globalSetup` 会自动创建 `deskpilot_test` 数据库、执行迁移并清理测试数据，Redis 使用独立 DB：
 
 ```bash
 podman compose up -d
-pnpm db:migrate
 pnpm test
 pnpm test:e2e
 ```
@@ -208,6 +226,7 @@ pnpm test:e2e
 ## 安全与日志
 
 - `.env` 和 `.env.*` 已被 Git 忽略，仅 `.env.example` 可提交。
+- Swagger 默认关闭，生产环境启用会拒绝启动；全局启用 Helmet、CORS 白名单、请求体限制和登录/注册限流。
 - 生产环境使用环境变量或 Secret Manager 提供数据库/Redis 密码，不要复用本地密码。
 - 结构化 JSON 日志不会记录请求体、密码、Token 或 API Key。
 - 密码使用 Argon2id 哈希；响应与日志不包含密码哈希、明文密码或 Bearer Token。

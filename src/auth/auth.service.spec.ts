@@ -123,7 +123,7 @@ describe('AuthService', () => {
     });
     expect(result.user).not.toHaveProperty('passwordHash');
     expect(signAsyncMock).toHaveBeenCalledWith(
-      { sub: 'user-id' },
+      { sub: 'user-id', jti: expect.any(String) },
       expect.objectContaining({
         issuer: 'deskpilot',
         audience: 'deskpilot-api',

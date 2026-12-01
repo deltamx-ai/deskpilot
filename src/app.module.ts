@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AppService } from './app.service.js';
@@ -12,6 +14,18 @@ import { RedisModule } from './infrastructure/redis/redis.module.js';
 @Module({
   imports: [
     AppConfigModule,
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        throttlers: [
+          {
+            name: 'default',
+            ttl: configService.get<number>('THROTTLE_TTL_MS') ?? 60_000,
+            limit: configService.get<number>('THROTTLE_LIMIT') ?? 100,
+          },
+        ],
+      }),
+    }),
     AuthModule,
     CommonModule,
     DatabaseModule,
@@ -20,6 +34,6 @@ import { RedisModule } from './infrastructure/redis/redis.module.js';
     HealthModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, ThrottlerGuard],
 })
 export class AppModule {}

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   Injectable,
@@ -70,7 +71,7 @@ export class AuthService {
     }
 
     const accessToken = await this.jwtService.signAsync(
-      { sub: credentials.id },
+      { sub: credentials.id, jti: randomUUID() },
       {
         issuer: this.issuer,
         audience: this.audience,

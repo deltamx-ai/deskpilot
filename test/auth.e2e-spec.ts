@@ -26,7 +26,7 @@ describe('Auth (e2e)', () => {
       imports: [AppModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication({ bodyParser: false });
     configureApp(app);
     await app.init();
     db = app.get<Database>(DRIZZLE);
@@ -193,6 +193,43 @@ describe('Auth (e2e)', () => {
     await request(app.getHttpServer())
       .get('/api/v1/auth/me')
       .set('Authorization', 'Bearer not-a-jwt')
+      .expect(401);
+  });
+
+  it('rejects an unsigned alg=none token', async () => {
+    const header = Buffer.from(
+      JSON.stringify({ alg: 'none', typ: 'JWT' }),
+    ).toString('base64url');
+    const payload = Buffer.from(
+      JSON.stringify({
+        sub: userId,
+        iss: 'deskpilot',
+        aud: 'deskpilot-api',
+        exp: Math.floor(Date.now() / 1000) + 60,
+      }),
+    ).toString('base64url');
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${header}.${payload}.`)
+      .expect(401);
+  });
+
+  it('rejects a token with the wrong audience', async () => {
+    const jwtService = app.get(JwtService);
+    const configService = app.get(ConfigService);
+    const wrongAudienceToken = await jwtService.signAsync(
+      { sub: userId },
+      {
+        issuer: configService.getOrThrow<string>('JWT_ISSUER'),
+        audience: 'wrong-audience',
+        expiresIn: 60,
+      },
+    );
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${wrongAudienceToken}`)
       .expect(401);
   });
 

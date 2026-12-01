@@ -16,6 +16,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { authThrottlePolicy } from './auth-throttle.policy.js';
 import type { UserView } from '../users/users.types.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
@@ -31,6 +33,12 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
+  @Throttle({
+    default: {
+      limit: () => authThrottlePolicy.limit,
+      ttl: () => authThrottlePolicy.ttl,
+    },
+  })
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
   @ApiCreatedResponse({ type: UserResponseDto })
@@ -42,6 +50,12 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({
+    default: {
+      limit: () => authThrottlePolicy.limit,
+      ttl: () => authThrottlePolicy.ttl,
+    },
+  })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login with email and password' })

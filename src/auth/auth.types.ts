@@ -3,6 +3,7 @@ import type { UserView } from '../users/users.types.js';
 
 export interface AccessTokenPayload {
   sub: string;
+  jti?: string;
 }
 
 export interface AuthenticatedRequest extends Request {

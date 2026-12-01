@@ -4,7 +4,10 @@ import { AppModule } from './app.module.js';
 import { configureApp, setupSwagger } from './app.setup.js';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true,
+    bodyParser: false,
+  });
 
   configureApp(app);
   setupSwagger(app);
