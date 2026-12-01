@@ -77,4 +77,13 @@ describe('AppController (e2e)', () => {
   it('serves Swagger UI under the global prefix', async () => {
     await request(app.getHttpServer()).get('/api/v1/docs').expect(200);
   });
+
+  it('documents bearer authentication in OpenAPI', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/docs-json')
+      .expect(200);
+
+    expect(response.body.components.securitySchemes.bearer).toBeDefined();
+    expect(response.body.paths['/api/v1/auth/me'].get.security).toBeDefined();
+  });
 });

@@ -5,6 +5,7 @@ const validEnvironment = {
   POSTGRES_PASSWORD: 'local-password',
   DATABASE_URL:
     'postgresql://deskpilot:local-password@127.0.0.1:5432/deskpilot_test',
+  JWT_ACCESS_SECRET: 'test-access-secret-with-at-least-32-chars',
 };
 
 describe('validateEnv', () => {
@@ -19,6 +20,9 @@ describe('validateEnv', () => {
     expect(env.HEALTH_CHECK_TIMEOUT_MS).toBe(3000);
     expect(env.HEALTH_DB_TIMEOUT_MS).toBe(1500);
     expect(env.HEALTH_REDIS_TIMEOUT_MS).toBe(1000);
+    expect(env.JWT_ISSUER).toBe('deskpilot');
+    expect(env.JWT_AUDIENCE).toBe('deskpilot-api');
+    expect(env.JWT_ACCESS_TTL_SECONDS).toBe(900);
     expect(env.SWAGGER_ENABLED).toBe(true);
   });
 

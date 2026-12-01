@@ -1,7 +1,10 @@
+import { users, userStatus } from './users.schema.js';
+
 /**
- * Drizzle schema entry point.
- *
- * Business tables will be added in later phases. Keeping an explicit schema
- * module lets DatabaseModule and drizzle-kit share the same source of truth.
+ * Drizzle schema entry point. Every table module is registered here so both
+ * DatabaseModule and drizzle-kit use the same schema.
  */
-export const schema = {};
+export const schema = { users };
+
+export { users, userStatus };
+export type { NewUser, User } from './users.schema.js';

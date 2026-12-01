@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
+import { AuthModule } from './auth/auth.module.js';
 import { AppService } from './app.service.js';
 import { AppConfigModule } from './config/config.module.js';
 import { CommonModule } from './common/common.module.js';
@@ -11,6 +12,7 @@ import { RedisModule } from './infrastructure/redis/redis.module.js';
 @Module({
   imports: [
     AppConfigModule,
+    AuthModule,
     CommonModule,
     DatabaseModule,
     RedisModule,

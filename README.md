@@ -1,6 +1,6 @@
 # DeskPilot API
 
-DeskPilot — AI Knowledge Assistant 的后端。当前处于 **E1：工程骨架与基础设施** 阶段，已完成配置、数据库、队列、HTTP 基础设施和健康检查，暂不包含业务模块。
+DeskPilot — AI Knowledge Assistant 的后端。E1 工程骨架与基础设施已通过验收；**E2.1：User + Authentication** 已完成，包含注册、登录、当前用户与 Bearer JWT 认证。
 
 ## 技术栈
 
@@ -18,6 +18,7 @@ DeskPilot — AI Knowledge Assistant 的后端。当前处于 **E1：工程骨�
 | Config          | `@nestjs/config` + Zod                   |
 | API Docs        | `@nestjs/swagger`                        |
 | DTO Validation  | `class-validator` + `class-transformer`  |
+| Authentication  | `@nestjs/jwt` 12 + Argon2id              |
 
 > Node、PostgreSQL、Redis 均沿用当前机器/项目中已有的版本，没有升级主版本。
 > 现有工程模板为 ESM + Vitest；本次沿用该工程配置，没有切换到 CommonJS/Jest。
@@ -60,14 +61,17 @@ pnpm start:dev
 
 ## API 端点
 
-| 方法   | 路径                   | 说明                                                 |
-| ------ | ---------------------- | ---------------------------------------------------- |
-| `GET`  | `/api/v1`              | 默认欢迎信息                                         |
-| `POST` | `/api/v1/echo`         | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
-| `GET`  | `/api/v1/health/live`  | Liveness，只检查进程是否可响应                       |
-| `GET`  | `/api/v1/health/ready` | Readiness，检查 PostgreSQL 和 Redis                  |
-| `GET`  | `/api/v1/docs`         | Swagger UI                                           |
-| `GET`  | `/api/v1/docs-json`    | OpenAPI JSON                                         |
+| 方法   | 路径                    | 说明                                                 |
+| ------ | ----------------------- | ---------------------------------------------------- |
+| `GET`  | `/api/v1`               | 默认欢迎信息                                         |
+| `POST` | `/api/v1/echo`          | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
+| `POST` | `/api/v1/auth/register` | 公开；创建用户，返回安全用户视图                     |
+| `POST` | `/api/v1/auth/login`    | 公开；校验凭据并返回 Bearer Access Token             |
+| `GET`  | `/api/v1/auth/me`       | 需要 `Authorization: Bearer <accessToken>`           |
+| `GET`  | `/api/v1/health/live`   | Liveness，只检查进程是否可响应                       |
+| `GET`  | `/api/v1/health/ready`  | Readiness，检查 PostgreSQL 和 Redis                  |
+| `GET`  | `/api/v1/docs`          | Swagger UI                                           |
+| `GET`  | `/api/v1/docs-json`     | OpenAPI JSON                                         |
 
 示例：
 
@@ -79,7 +83,11 @@ curl -X POST http://127.0.0.1:3000/api/v1/echo \
   -d '{"message":"hello","tag":"smoke"}'
 ```
 
-所有响应都会带 `x-request-id`；如果调用方传入合法的 `x-request-id`，服务会沿用该值。
+所有 API 响应都会带 `x-request-id`；如果调用方传入合法的 `x-request-id`，服务会沿用该值。
+
+受保护接口使用 `Authorization: Bearer <accessToken>`。注册与登录为公开接口；`/auth/me` 需要有效 Access Token。
+
+API 默认受全局 `AccessTokenGuard` 保护；新增公开路由必须显式添加 `@Public()`。
 
 ## 常用脚本
 
@@ -108,6 +116,9 @@ src/
 ├── app.module.ts            # 根模块
 ├── app.setup.ts             # main 和 E2E 共用的 HTTP 配置
 ├── app.controller.ts        # 默认控制器 + echo 校验示例
+├── auth/                    # 注册/登录/me、Guard、Public/CurrentUser、DTO
+├── users/                   # UsersRepository / UsersService / 安全用户视图
+├── security/                # Argon2id PasswordHasher
 ├── config/                  # ConfigModule、Zod env schema
 ├── database/                # pg Pool、Drizzle Provider、DatabaseService
 │   └── schema/              # Drizzle schema（后续业务表从这里扩展）
@@ -144,11 +155,15 @@ test/                        # E2E 测试
 | `HEALTH_CHECK_TIMEOUT_MS` | 否     | readiness 总预算，默认 `3000`                             |
 | `HEALTH_DB_TIMEOUT_MS`    | 否     | DB 探测连接/查询超时，默认 `1500`                         |
 | `HEALTH_REDIS_TIMEOUT_MS` | 否     | Redis 探测连接/命令超时，默认 `1000`                      |
+| `JWT_ACCESS_SECRET`       | **是** | JWT 签名密钥，至少 32 字符                                |
+| `JWT_ISSUER`              | 否     | 默认 `deskpilot`                                          |
+| `JWT_AUDIENCE`            | 否     | 默认 `deskpilot-api`                                      |
+| `JWT_ACCESS_TTL_SECONDS`  | 否     | Access Token 有效期，默认 `900`                           |
 | `SWAGGER_ENABLED`         | 否     | `true` / `false`，默认 `true`                             |
 
 缺少必填变量时，ConfigModule 会在启动阶段失败并打印字段名，而不是等到第一次访问数据库才报错。
 
-`HEALTH_DB_TIMEOUT_MS` 和 `HEALTH_REDIS_TIMEOUT_MS` 必须小于 `HEALTH_CHECK_TIMEOUT_MS`，否则环境变量校验会拒绝启动。
+`HEALTH_DB_TIMEOUT_MS` 和 `HEALTH_REDIS_TIMEOUT_MS` 必须小于 `HEALTH_CHECK_TIMEOUT_MS`，否则环境变量校验会拒绝启动。`JWT_ACCESS_SECRET` 必须是至少 32 字符的随机值，不能使用示例占位符。
 
 > 队列消费者只在 worker 进程注册：API 只导入 `QueueModule`，worker 导入 `QueueWorkerModule`。不要把 `QueueWorkerModule` 加入 `AppModule`。
 
@@ -187,12 +202,15 @@ pnpm test:e2e
 - Liveness / Readiness。
 - BullMQ 测试 Job 的生产与消费。
 - API-only 进程不会注册队列消费者；只有 worker 测试模块会消费 Job。
+- `users` 表默认值、UUID、Email 唯一约束与规范化约束。
+- 注册/登录/me、Argon2id 哈希、重复邮箱、错误密码、无/无效/过期 Token、禁用用户。
 
 ## 安全与日志
 
 - `.env` 和 `.env.*` 已被 Git 忽略，仅 `.env.example` 可提交。
 - 生产环境使用环境变量或 Secret Manager 提供数据库/Redis 密码，不要复用本地密码。
 - 结构化 JSON 日志不会记录请求体、密码、Token 或 API Key。
+- 密码使用 Argon2id 哈希；响应与日志不包含密码哈希、明文密码或 Bearer Token。
 - 5xx 错误对外只返回通用消息，详细堆栈只写入服务端日志。
 
 ## 当前阶段状态
@@ -204,4 +222,5 @@ pnpm test:e2e
 - [x] 全局前缀、ValidationPipe、统一异常响应、JSON 日志、Request ID、Swagger
 - [x] Liveness / Readiness
 - [x] 单元测试和 E2E 测试
-- [ ] E2：Auth + Workspace + Membership（下一阶段）
+- [x] E2.1：`users` schema、Repository、Argon2id、AuthService、Bearer JWT、Guard、注册/登录/me API（[设计决策](doc/design/e2.1-user-auth-decisions.md)）
+- [ ] E2.2：Organization / Workspace / Membership / Invitation

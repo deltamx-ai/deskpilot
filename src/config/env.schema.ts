@@ -44,6 +44,16 @@ export const envSchema = z
       .max(60_000)
       .default(1_000),
 
+    JWT_ACCESS_SECRET: z.string().min(32),
+    JWT_ISSUER: z.string().min(1).default('deskpilot'),
+    JWT_AUDIENCE: z.string().min(1).default('deskpilot-api'),
+    JWT_ACCESS_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(60)
+      .max(86_400)
+      .default(900),
+
     SWAGGER_ENABLED: z
       .enum(['true', 'false'])
       .default('true')

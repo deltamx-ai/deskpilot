@@ -5,9 +5,11 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { Public } from './auth/decorators/public.decorator.js';
 import { EchoDto } from './common/dto/echo.dto.js';
 import { AppService } from './app.service.js';
 
+@Public()
 @ApiTags('app')
 @Controller()
 export class AppController {

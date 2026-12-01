@@ -36,9 +36,10 @@ export function setupSwagger(app: INestApplication): void {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('DeskPilot API')
     .setDescription(
-      'DeskPilot AI Knowledge Assistant backend. E1 infrastructure endpoints.',
+      'DeskPilot AI Knowledge Assistant backend. Authentication and infrastructure endpoints.',
     )
     .setVersion('0.1.0')
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);

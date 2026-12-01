@@ -48,7 +48,15 @@ export class QueueService {
       const state = await job.getState();
 
       if (state === 'completed') {
-        return job.returnvalue as TestJobResult;
+        // The job may have been fetched just before the worker finished;
+        // refetch it so returnvalue is populated instead of stale null.
+        const completedJob = await this.getTestJob(jobId);
+
+        if (!completedJob) {
+          throw new Error(`Completed test job ${jobId} was not found`);
+        }
+
+        return completedJob.returnvalue as TestJobResult;
       }
 
       if (state === 'failed') {
