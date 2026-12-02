@@ -2,7 +2,7 @@
 
 - **日期**：2026-12-02
 - **阶段**：E2 Workspace 租户迁移
-- **状态**：Workspace schema、Migration、Repository、HTTP API 已完成；Membership 管理、Invitation、Refresh Session 待实现
+- **状态**：Workspace、Membership、Refresh Session 已完成；Invitation 待实现
 - **输入**：[DeskPilot API 接口设计与工程实施计划](../plan/DeskPilot_API接口设计与工程实施计划.md)
 
 ## 1. 租户边界
@@ -77,6 +77,8 @@ User 1 --- N WorkspaceMember N --- 1 Workspace
 
 ## 6. HTTP API
 
+### Workspace
+
 | Method | Endpoint                          | 授权                   | 行为                               |
 | ------ | --------------------------------- | ---------------------- | ---------------------------------- |
 | POST   | `/api/v1/workspaces`              | Bearer                 | 创建 Workspace，当前用户成为 Owner |
@@ -84,7 +86,16 @@ User 1 --- N WorkspaceMember N --- 1 Workspace
 | GET    | `/api/v1/workspaces/:workspaceId` | Bearer + active member | 非成员 404                         |
 | PATCH  | `/api/v1/workspaces/:workspaceId` | Bearer + OWNER/ADMIN   | Member 403；修改 name/slug         |
 
-当前还没有 Membership 列表/角色修改/移除/离开、Invitation；这些属于 E2 后续模块。Refresh Session 已实现。
+### Membership
+
+| Method | Endpoint                                                | 授权        | 行为                                     |
+| ------ | ------------------------------------------------------- | ----------- | ---------------------------------------- |
+| GET    | `/api/v1/workspaces/:workspaceId/members`               | 有效成员    | 成员列表                                 |
+| PATCH  | `/api/v1/workspaces/:workspaceId/members/:membershipId` | OWNER/ADMIN | 修改 role/status；不能破坏最后一个 Owner |
+| DELETE | `/api/v1/workspaces/:workspaceId/members/:membershipId` | OWNER/ADMIN | 移除成员；OWNER 仅 OWNER 可操作          |
+| POST   | `/api/v1/workspaces/:workspaceId/leave`                 | 有效成员    | 当前用户离开；最后一个 Owner 返回 409    |
+
+Membership 列表、角色/状态调整、移除、离开和最后一个 Owner 保护已实现；Invitation 仍属于 E2 后续模块。Refresh Session 已实现。
 
 ## 7. 测试
 
@@ -95,6 +106,5 @@ User 1 --- N WorkspaceMember N --- 1 Workspace
 
 ## 8. 下一步
 
-1. Membership 列表、角色调整、移除、离开，保护最后一个 Owner。
-2. Invitation 创建/接受/撤销，Token Hash 与事务。
-3. Knowledge Base、Document/Ingestion、Retrieval/AI Chat、Feedback/Usage/Audit。
+1. Invitation 创建/接受/撤销，Token Hash 与事务。
+2. Knowledge Base、Document/Ingestion、Retrieval/AI Chat、Feedback/Usage/Audit。
