@@ -116,6 +116,7 @@ src/
 ├── app.controller.ts        # 默认控制器 + echo 校验示例
 ├── auth/                    # 注册/登录/me、Guard、Public/CurrentUser、DTO
 ├── users/                   # UsersRepository / UsersService / 安全用户视图
+├── organizations/           # Organization/OrganizationMember schema 与 Repository
 ├── security/                # Argon2id PasswordHasher
 ├── config/                  # ConfigModule、Zod env schema
 ├── database/                # pg Pool、Drizzle Provider、DatabaseService
@@ -197,6 +198,7 @@ docker compose exec postgres psql -U deskpilot -d deskpilot_dev \
 
 - [技术决策记录](doc/design/decisions.md)
 - [E2.1 User + Authentication 设计](doc/design/e2.1-user-auth-decisions.md)
+- [E2.2 Organization 领域模型](doc/domain/organization.md)
 - [部署基线](doc/deployment.md)
 - [修复计划执行记录](doc/plan/2026-12-02-fix-plan-execution.md)
 - [审查报告](doc/review/2026-11-29-project-review.md)
@@ -221,6 +223,7 @@ pnpm test:e2e
 - BullMQ 测试 Job 的生产与消费。
 - API-only 进程不会注册队列消费者；只有 worker 测试模块会消费 Job。
 - `users` 表默认值、UUID、Email 唯一约束与规范化约束。
+- `organizations` / `organization_members` schema、唯一约束、Owner 事务与租户隔离 Repository。
 - 注册/登录/me、Argon2id 哈希、重复邮箱、错误密码、无/无效/过期 Token、禁用用户。
 
 ## 安全与日志
@@ -242,4 +245,6 @@ pnpm test:e2e
 - [x] Liveness / Readiness
 - [x] 单元测试和 E2E 测试
 - [x] E2.1：`users` schema、Repository、Argon2id、AuthService、Bearer JWT、Guard、注册/登录/me API（[设计决策](doc/design/e2.1-user-auth-decisions.md)）
-- [ ] E2.2：Organization / Workspace / Membership / Invitation
+- [x] E2.2 Challenge 1：`organizations` / `organization_members` schema、Migration、Owner 事务 Repository、租户隔离查询（[领域模型](doc/domain/organization.md)）
+- [ ] E2.2 Challenge 2：Organization HTTP API、角色授权与跨企业 E2E
+- [ ] E2.3：Workspace / Membership / Invitation

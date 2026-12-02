@@ -55,3 +55,9 @@
 - **决策**：在项目所有者明确选择许可证前，保持 `package.json` 的 `UNLICENSED`，暂不添加 MIT/Apache 等 LICENSE 文件。
 - **原因**：许可证涉及项目所有权和分发意图，不能由实现者默认决定。
 - **影响**：公开分发前需要补充 LICENSE 和仓库描述/topics。
+
+## 2026-12-02：Organization 与 Owner 模型
+
+- **决策**：Organization 与 User 通过 `organization_members` 关联；Owner 是 Membership role，不在 `organizations` 存第二份 `owner_id`；创建 Organization 与 Owner Membership 必须在同一事务。
+- **原因**：支持多租户多对多关系，避免 Owner 与成员两份真相；事务保证不会出现无 Owner 的企业。
+- **影响**：后续 Organization API 必须通过 `findByIdForUser` 或等价的带成员范围查询做租户授权，不能只按 URL 的 organizationId 查询。
