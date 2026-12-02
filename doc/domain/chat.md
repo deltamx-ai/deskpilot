@@ -38,7 +38,7 @@
 - `PUT /workspaces/:workspaceId/messages/:messageId/feedback`
 - `GET .../feedback/me`
 - 只能评价当前用户可访问的 Assistant Message；`(message_id, user_id)` 唯一，PUT 为幂等 upsert。
-- rating：POSITIVE / NEGATIVE；NEGATIVE 需要 reason。
+- rating：POSITIVE / NEGATIVE；NEGATIVE 可附 reason/comment。
 
 ## Usage 与 Audit
 

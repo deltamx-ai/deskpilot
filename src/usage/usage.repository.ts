@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, eq, gte, lte, sql, sum } from 'drizzle-orm';
+import { and, countDistinct, eq, gte, lte, sql, sum } from 'drizzle-orm';
 import { DRIZZLE } from '../database/database.constants.js';
 import type { Database } from '../database/database.types.js';
 import { aiUsageEvents } from '../database/schema/usage.schema.js';
@@ -67,7 +67,7 @@ export class UsageRepository {
 
     const [docs] = await this.db
       .select({
-        documentCount: count(documents.id),
+        documentCount: countDistinct(documents.id),
         storageBytes: sum(documentVersions.sizeBytes),
       })
       .from(documents)

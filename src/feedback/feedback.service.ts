@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { WorkspacesService } from '../workspaces/workspaces.service.js';
 import type { UpsertFeedbackDto } from './dto/upsert-feedback.dto.js';
 import { FeedbackRepository } from './feedback.repository.js';
@@ -42,10 +38,6 @@ export class FeedbackService {
     }
 
     const reason = dto.reason ? reasonByApi[dto.reason] : null;
-
-    if (dto.rating === 'NEGATIVE' && !reason) {
-      throw new BadRequestException('Negative feedback requires a reason');
-    }
 
     return this.repository.upsert({
       workspaceId,
