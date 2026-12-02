@@ -1,3 +1,4 @@
+import { refreshSessions } from './refresh-sessions.schema.js';
 import { users, userStatus } from './users.schema.js';
 import {
   workspaceMemberStatus,
@@ -13,6 +14,7 @@ import {
  */
 export const schema = {
   users,
+  refreshSessions,
   workspaces,
   workspaceMembers,
 };
@@ -20,6 +22,7 @@ export const schema = {
 export {
   users,
   userStatus,
+  refreshSessions,
   workspaces,
   workspaceStatus,
   workspaceMembers,
@@ -28,6 +31,10 @@ export {
 };
 
 export type { NewUser, User } from './users.schema.js';
+export type {
+  NewRefreshSession,
+  RefreshSession,
+} from './refresh-sessions.schema.js';
 export type {
   NewWorkspace,
   NewWorkspaceMember,

@@ -6,6 +6,7 @@ import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { AccessTokenGuard } from './guards/access-token.guard.js';
+import { RefreshSessionsService } from './refresh-sessions.service.js';
 
 @Module({
   imports: [
@@ -19,7 +20,7 @@ import { AccessTokenGuard } from './guards/access-token.guard.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AccessTokenGuard],
-  exports: [AccessTokenGuard],
+  providers: [AuthService, AccessTokenGuard, RefreshSessionsService],
+  exports: [AccessTokenGuard, RefreshSessionsService],
 })
 export class AuthModule {}

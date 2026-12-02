@@ -1,6 +1,6 @@
 # DeskPilot API
 
-DeskPilot — AI Knowledge Assistant 的后端。E1 工程骨架与基础设施、E2.1 User + Authentication 已完成；当前租户边界为 Workspace，已提供创建、列表、详情与 Owner/Admin 更新 API。
+DeskPilot — AI Knowledge Assistant 的后端。E1 工程骨架与基础设施、E2.1 User + Authentication 已完成；当前租户边界为 Workspace，已提供创建、列表、详情与 Owner/Admin 更新 API；认证已支持 Refresh Cookie 轮换与 logout。
 
 ## 技术栈
 
@@ -65,6 +65,8 @@ pnpm start:dev
 | `POST`  | `/api/v1/echo`                    | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
 | `POST`  | `/api/v1/auth/register`           | 公开；创建用户，返回安全用户视图                     |
 | `POST`  | `/api/v1/auth/login`              | 公开；校验凭据并返回 Bearer Access Token             |
+| `POST`  | `/api/v1/auth/refresh`            | 使用 HttpOnly Refresh Cookie 轮换 Access Token       |
+| `POST`  | `/api/v1/auth/logout`             | 使用 Refresh Cookie 撤销当前会话并清除 Cookie        |
 | `GET`   | `/api/v1/auth/me`                 | 需要 `Authorization: Bearer <accessToken>`           |
 | `POST`  | `/api/v1/workspaces`              | 需要 Bearer；创建 Workspace，当前用户成为 OWNER      |
 | `GET`   | `/api/v1/workspaces`              | 需要 Bearer；列出当前用户加入的 Workspaces           |
@@ -142,36 +144,41 @@ test/                        # E2E 测试
 
 ## 环境变量
 
-| 变量                      | 必填   | 说明                                                      |
-| ------------------------- | ------ | --------------------------------------------------------- |
-| `NODE_ENV`                | 否     | `development` / `test` / `production`，默认 `development` |
-| `PORT`                    | 否     | API 端口，默认 `3000`                                     |
-| `POSTGRES_DB`             | 否     | 默认 `deskpilot_dev`                                      |
-| `POSTGRES_USER`           | 否     | 默认 `deskpilot`                                          |
-| `POSTGRES_PASSWORD`       | **是** | 本地开发密码                                              |
-| `POSTGRES_PORT`           | 否     | 默认 `5432`                                               |
-| `DATABASE_URL`            | **是** | PostgreSQL 连接串                                         |
-| `DATABASE_URL_TEST`       | 否     | E2E 测试库；默认从数据库名派生 `_test` 库                 |
-| `REDIS_DB_TEST`           | 否     | E2E 测试 Redis DB，默认 `1`                               |
-| `REDIS_HOST`              | 否     | 默认 `127.0.0.1`                                          |
-| `REDIS_PORT`              | 否     | 默认 `6379`                                               |
-| `REDIS_PASSWORD`          | 否     | 未设置时为空                                              |
-| `REDIS_DB`                | 否     | 默认 `0`                                                  |
-| `HEALTH_CHECK_TIMEOUT_MS` | 否     | readiness 总预算，默认 `3000`                             |
-| `HEALTH_DB_TIMEOUT_MS`    | 否     | DB 探测连接/查询超时，默认 `1500`                         |
-| `HEALTH_REDIS_TIMEOUT_MS` | 否     | Redis 探测连接/命令超时，默认 `1000`                      |
-| `JWT_ACCESS_SECRET`       | **是** | JWT 签名密钥，至少 32 字符                                |
-| `JWT_ISSUER`              | 否     | 默认 `deskpilot`                                          |
-| `JWT_AUDIENCE`            | 否     | 默认 `deskpilot-api`                                      |
-| `JWT_ACCESS_TTL_SECONDS`  | 否     | Access Token 有效期，默认 `900`                           |
-| `SWAGGER_ENABLED`         | 否     | `true` / `false`，默认 `false`；生产环境必须为 `false`    |
-| `CORS_ORIGINS`            | 否     | 逗号分隔白名单，默认空（不允许跨域）                      |
-| `TRUST_PROXY`             | 否     | 反向代理后设为 `true`，默认 `false`                       |
-| `BODY_LIMIT`              | 否     | JSON/URL-encoded 请求体上限，默认 `100kb`                 |
-| `THROTTLE_TTL_MS`         | 否     | 全局限流窗口，默认 `60000`                                |
-| `THROTTLE_LIMIT`          | 否     | 全局限流上限，默认 `100`                                  |
-| `AUTH_THROTTLE_TTL_MS`    | 否     | 登录/注册限流窗口，默认 `60000`                           |
-| `AUTH_THROTTLE_LIMIT`     | 否     | 登录/注册限流上限，默认 `5`                               |
+| 变量                          | 必填   | 说明                                                      |
+| ----------------------------- | ------ | --------------------------------------------------------- |
+| `NODE_ENV`                    | 否     | `development` / `test` / `production`，默认 `development` |
+| `PORT`                        | 否     | API 端口，默认 `3000`                                     |
+| `POSTGRES_DB`                 | 否     | 默认 `deskpilot_dev`                                      |
+| `POSTGRES_USER`               | 否     | 默认 `deskpilot`                                          |
+| `POSTGRES_PASSWORD`           | **是** | 本地开发密码                                              |
+| `POSTGRES_PORT`               | 否     | 默认 `5432`                                               |
+| `DATABASE_URL`                | **是** | PostgreSQL 连接串                                         |
+| `DATABASE_URL_TEST`           | 否     | E2E 测试库；默认从数据库名派生 `_test` 库                 |
+| `REDIS_DB_TEST`               | 否     | E2E 测试 Redis DB，默认 `1`                               |
+| `REDIS_HOST`                  | 否     | 默认 `127.0.0.1`                                          |
+| `REDIS_PORT`                  | 否     | 默认 `6379`                                               |
+| `REDIS_PASSWORD`              | 否     | 未设置时为空                                              |
+| `REDIS_DB`                    | 否     | 默认 `0`                                                  |
+| `HEALTH_CHECK_TIMEOUT_MS`     | 否     | readiness 总预算，默认 `3000`                             |
+| `HEALTH_DB_TIMEOUT_MS`        | 否     | DB 探测连接/查询超时，默认 `1500`                         |
+| `HEALTH_REDIS_TIMEOUT_MS`     | 否     | Redis 探测连接/命令超时，默认 `1000`                      |
+| `JWT_ACCESS_SECRET`           | **是** | JWT 签名密钥，至少 32 字符                                |
+| `JWT_ISSUER`                  | 否     | 默认 `deskpilot`                                          |
+| `JWT_AUDIENCE`                | 否     | 默认 `deskpilot-api`                                      |
+| `JWT_ACCESS_TTL_SECONDS`      | 否     | Access Token 有效期，默认 `900`                           |
+| `SWAGGER_ENABLED`             | 否     | `true` / `false`，默认 `false`；生产环境必须为 `false`    |
+| `CORS_ORIGINS`                | 否     | 逗号分隔白名单，默认空（不允许跨域）                      |
+| `TRUST_PROXY`                 | 否     | 反向代理后设为 `true`，默认 `false`                       |
+| `BODY_LIMIT`                  | 否     | JSON/URL-encoded 请求体上限，默认 `100kb`                 |
+| `THROTTLE_TTL_MS`             | 否     | 全局限流窗口，默认 `60000`                                |
+| `THROTTLE_LIMIT`              | 否     | 全局限流上限，默认 `100`                                  |
+| `AUTH_THROTTLE_TTL_MS`        | 否     | 登录/注册限流窗口，默认 `60000`                           |
+| `AUTH_THROTTLE_LIMIT`         | 否     | 登录/注册限流上限，默认 `5`                               |
+| `REFRESH_TOKEN_PEPPER`        | **是** | Refresh Token HMAC 密钥，至少 32 字符                     |
+| `REFRESH_SESSION_TTL_SECONDS` | 否     | Refresh Session 有效期，默认 30 天                        |
+| `REFRESH_COOKIE_NAME`         | 否     | Refresh Cookie 名称，默认 `deskpilot_refresh`             |
+| `REFRESH_COOKIE_SECURE`       | 否     | Cookie Secure；生产默认 `true`                            |
+| `REFRESH_COOKIE_SAME_SITE`    | 否     | `lax` / `strict` / `none`，默认 `lax`                     |
 
 缺少必填变量时，ConfigModule 会在启动阶段失败并打印字段名，而不是等到第一次访问数据库才报错。
 
@@ -230,6 +237,7 @@ pnpm test:e2e
 - `workspaces` / `workspace_members` schema、唯一约束、Owner 事务与租户隔离 Repository。
 - Workspace HTTP API：创建、列表、详情、Owner/Admin PATCH；非成员 404、Member PATCH 403、重复 slug 409。
 - 注册/登录/me、Argon2id 哈希、重复邮箱、错误密码、无/无效/过期 Token、禁用用户。
+- Refresh Cookie 轮换、旧 Token 重放撤销 family、logout 撤销会话。
 
 ## 安全与日志
 
@@ -251,5 +259,6 @@ pnpm test:e2e
 - [x] 单元测试和 E2E 测试
 - [x] E2.1：`users` schema、Repository、Argon2id、AuthService、Bearer JWT、Guard、注册/登录/me API（[设计决策](doc/design/e2.1-user-auth-decisions.md)）
 - [x] E2：Workspace 租户迁移、schema、Migration、Owner 事务 Repository、Workspace HTTP API
-- [ ] E2：Refresh Session、Membership 管理、Invitation
+- [x] E2：Refresh Session、Refresh Cookie 轮换、logout
+- [ ] E2：Membership 管理、Invitation
 - [ ] E3：Knowledge Base + Document Management

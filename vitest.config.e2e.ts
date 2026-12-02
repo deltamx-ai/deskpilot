@@ -18,6 +18,9 @@ export default defineConfig({
       JWT_ACCESS_SECRET:
         process.env.JWT_ACCESS_SECRET ??
         'test-jwt-access-secret-at-least-32-characters',
+      REFRESH_TOKEN_PEPPER:
+        process.env.REFRESH_TOKEN_PEPPER ??
+        'test-refresh-pepper-at-least-32-characters',
       REDIS_DB: String(testRedisDb),
       SWAGGER_ENABLED: 'true',
       CORS_ORIGINS: 'https://allowed.example',

@@ -6,6 +6,7 @@ const validEnvironment = {
   DATABASE_URL:
     'postgresql://deskpilot:local-password@127.0.0.1:5432/deskpilot_test',
   JWT_ACCESS_SECRET: 'test-access-secret-with-at-least-32-chars',
+  REFRESH_TOKEN_PEPPER: 'test-refresh-pepper-with-at-least-32-chars',
 };
 
 describe('validateEnv', () => {
@@ -23,6 +24,10 @@ describe('validateEnv', () => {
     expect(env.JWT_ISSUER).toBe('deskpilot');
     expect(env.JWT_AUDIENCE).toBe('deskpilot-api');
     expect(env.JWT_ACCESS_TTL_SECONDS).toBe(900);
+    expect(env.REFRESH_SESSION_TTL_SECONDS).toBe(2_592_000);
+    expect(env.REFRESH_COOKIE_NAME).toBe('deskpilot_refresh');
+    expect(env.REFRESH_COOKIE_SECURE).toBeUndefined();
+    expect(env.REFRESH_COOKIE_SAME_SITE).toBe('lax');
     expect(env.SWAGGER_ENABLED).toBe(false);
     expect(env.CORS_ORIGINS).toBe('');
     expect(env.TRUST_PROXY).toBe(false);

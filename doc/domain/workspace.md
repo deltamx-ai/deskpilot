@@ -84,7 +84,7 @@ User 1 --- N WorkspaceMember N --- 1 Workspace
 | GET    | `/api/v1/workspaces/:workspaceId` | Bearer + active member | 非成员 404                         |
 | PATCH  | `/api/v1/workspaces/:workspaceId` | Bearer + OWNER/ADMIN   | Member 403；修改 name/slug         |
 
-当前还没有 Membership 列表/角色修改/移除/离开、Invitation 和 Refresh Session；这些属于 E2 后续模块。
+当前还没有 Membership 列表/角色修改/移除/离开、Invitation；这些属于 E2 后续模块。Refresh Session 已实现。
 
 ## 7. 测试
 
@@ -95,7 +95,6 @@ User 1 --- N WorkspaceMember N --- 1 Workspace
 
 ## 8. 下一步
 
-1. Refresh Session + `/auth/refresh` + `/auth/logout`。
-2. Membership 列表、角色调整、移除、离开，保护最后一个 Owner。
-3. Invitation 创建/接受/撤销，Token Hash 与事务。
-4. Knowledge Base、Document/Ingestion、Retrieval/AI Chat、Feedback/Usage/Audit。
+1. Membership 列表、角色调整、移除、离开，保护最后一个 Owner。
+2. Invitation 创建/接受/撤销，Token Hash 与事务。
+3. Knowledge Base、Document/Ingestion、Retrieval/AI Chat、Feedback/Usage/Audit。

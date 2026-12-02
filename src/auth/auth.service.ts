@@ -70,8 +70,27 @@ export class AuthService {
       throw this.invalidCredentials();
     }
 
+    const tokens = await this.issueAccessToken({
+      id: credentials.id,
+      email: credentials.email,
+      displayName: credentials.displayName,
+      status: credentials.status,
+      createdAt: credentials.createdAt,
+      updatedAt: credentials.updatedAt,
+    });
+
+    return {
+      ...tokens,
+      tokenType: 'Bearer',
+      user: toUserView(credentials),
+    };
+  }
+
+  async issueAccessToken(
+    user: UserView,
+  ): Promise<{ accessToken: string; expiresIn: number }> {
     const accessToken = await this.jwtService.signAsync(
-      { sub: credentials.id, jti: randomUUID() },
+      { sub: user.id, jti: randomUUID() },
       {
         issuer: this.issuer,
         audience: this.audience,
@@ -81,9 +100,7 @@ export class AuthService {
 
     return {
       accessToken,
-      tokenType: 'Bearer',
       expiresIn: this.accessTokenTtlSeconds,
-      user: toUserView(credentials),
     };
   }
 

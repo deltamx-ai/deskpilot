@@ -54,6 +54,26 @@ export const envSchema = z
       .max(86_400)
       .default(900),
 
+    REFRESH_TOKEN_PEPPER: z.string().min(32),
+    REFRESH_SESSION_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(300)
+      .max(31_536_000)
+      .default(2_592_000),
+    REFRESH_COOKIE_NAME: z.string().min(1).default('deskpilot_refresh'),
+    REFRESH_COOKIE_SECURE: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((value) =>
+        value === undefined ? undefined : value === 'true',
+      ),
+    REFRESH_COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+    REFRESH_COOKIE_DOMAIN: z
+      .string()
+      .optional()
+      .transform((value) => (value === '' ? undefined : value)),
+
     SWAGGER_ENABLED: z
       .enum(['true', 'false'])
       .default('false')

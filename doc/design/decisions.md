@@ -40,9 +40,9 @@
 
 ## 2026-12-01：Refresh Token（后续阶段）
 
-- **决策**：采用不透明 Refresh Token + 令牌轮换 + family 重用检测；数据库只保存 SHA-256 哈希，不保存明文。
+- **决策**：采用不透明 Refresh Token + 令牌轮换 + family 重用检测；数据库只保存 HMAC-SHA256 哈希，不保存明文；Refresh Token 放在 HttpOnly Cookie。
 - **原因**：便于撤销、检测盗用和审计；比长期 JWT 更可控。
-- **影响**：后续需要新增 `refresh_tokens` 表、`/auth/refresh`、`/auth/logout`、过期清理任务；本次不实现。
+- **影响**：已新增 `refresh_sessions`、`/auth/refresh`、`/auth/logout`；旧 Token 重放会撤销整个 family。过期 Session 清理任务仍待后续。
 
 ## 2026-12-02：HTTP 安全默认值
 

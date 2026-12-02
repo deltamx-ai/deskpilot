@@ -20,6 +20,21 @@ describe('Auth (e2e)', () => {
   let userEmail: string;
   let userId: string;
   let accessToken: string;
+  let refreshCookie: string;
+
+  function extractRefreshCookie(
+    setCookieHeader: string | string[] | undefined,
+  ): string {
+    const header = Array.isArray(setCookieHeader)
+      ? setCookieHeader.find((value) => value.startsWith('deskpilot_refresh='))
+      : setCookieHeader;
+
+    if (!header) {
+      throw new Error('Refresh cookie was not set');
+    }
+
+    return header.split(';', 1)[0];
+  }
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -153,7 +168,14 @@ describe('Auth (e2e)', () => {
     expect(response.body.expiresIn).toEqual(expect.any(Number));
     expect(response.body.accessToken).toEqual(expect.any(String));
     expect(response.body.user).not.toHaveProperty('passwordHash');
+    expect(response.headers['set-cookie']).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('deskpilot_refresh='),
+        expect.stringContaining('HttpOnly'),
+      ]),
+    );
     accessToken = response.body.accessToken;
+    refreshCookie = extractRefreshCookie(response.headers['set-cookie']);
   });
 
   it('returns the current user for a valid access token', async () => {
@@ -168,6 +190,50 @@ describe('Auth (e2e)', () => {
     });
     expect(response.body).not.toHaveProperty('passwordHash');
     expect(response.headers['x-request-id']).toBeTruthy();
+  });
+
+  it('rotates the refresh token and rejects replay of the old token', async () => {
+    const firstRefresh = refreshCookie;
+    const refreshed = await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', firstRefresh)
+      .expect(200);
+
+    expect(refreshed.body.accessToken).toEqual(expect.any(String));
+    const secondRefresh = extractRefreshCookie(refreshed.headers['set-cookie']);
+    expect(secondRefresh).not.toBe(firstRefresh);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', firstRefresh)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', secondRefresh)
+      .expect(401);
+  });
+
+  it('revokes the refresh session on logout', async () => {
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: userEmail, password: PASSWORD })
+      .expect(200);
+    const logoutCookie = extractRefreshCookie(login.headers['set-cookie']);
+
+    const logout = await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('Cookie', logoutCookie)
+      .expect(204);
+
+    expect(logout.headers['set-cookie']).toEqual(
+      expect.arrayContaining([expect.stringContaining('deskpilot_refresh=')]),
+    );
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', logoutCookie)
+      .expect(401);
   });
 
   it('rejects a valid token when the user is disabled', async () => {
