@@ -2,7 +2,7 @@
 
 - **日期**：2026-12-02
 - **阶段**：E2 Workspace 租户迁移
-- **状态**：Workspace、Membership、Refresh Session 已完成；Invitation 待实现
+- **状态**：Workspace、Membership、Invitation、Refresh Session 已完成；下一步 E3
 - **输入**：[DeskPilot API 接口设计与工程实施计划](../plan/DeskPilot_API接口设计与工程实施计划.md)
 
 ## 1. 租户边界
@@ -95,7 +95,7 @@ User 1 --- N WorkspaceMember N --- 1 Workspace
 | DELETE | `/api/v1/workspaces/:workspaceId/members/:membershipId` | OWNER/ADMIN | 移除成员；OWNER 仅 OWNER 可操作          |
 | POST   | `/api/v1/workspaces/:workspaceId/leave`                 | 有效成员    | 当前用户离开；最后一个 Owner 返回 409    |
 
-Membership 列表、角色/状态调整、移除、离开和最后一个 Owner 保护已实现；Invitation 仍属于 E2 后续模块。Refresh Session 已实现。
+Membership、Invitation 和 Refresh Session 已实现；下一步进入 E3 Knowledge Base + Document Management。
 
 ## 7. 测试
 
@@ -106,5 +106,4 @@ Membership 列表、角色/状态调整、移除、离开和最后一个 Owner �
 
 ## 8. 下一步
 
-1. Invitation 创建/接受/撤销，Token Hash 与事务。
-2. Knowledge Base、Document/Ingestion、Retrieval/AI Chat、Feedback/Usage/Audit。
+1. Knowledge Base、Document/Ingestion、Retrieval/AI Chat、Feedback/Usage/Audit。

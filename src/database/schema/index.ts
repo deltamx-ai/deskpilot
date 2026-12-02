@@ -1,3 +1,7 @@
+import {
+  invitationStatus,
+  workspaceInvitations,
+} from './invitations.schema.js';
 import { refreshSessions } from './refresh-sessions.schema.js';
 import { users, userStatus } from './users.schema.js';
 import {
@@ -17,6 +21,7 @@ export const schema = {
   refreshSessions,
   workspaces,
   workspaceMembers,
+  workspaceInvitations,
 };
 
 export {
@@ -25,6 +30,8 @@ export {
   refreshSessions,
   workspaces,
   workspaceStatus,
+  workspaceInvitations,
+  invitationStatus,
   workspaceMembers,
   workspaceRole,
   workspaceMemberStatus,
@@ -35,6 +42,10 @@ export type {
   NewRefreshSession,
   RefreshSession,
 } from './refresh-sessions.schema.js';
+export type {
+  NewWorkspaceInvitation,
+  WorkspaceInvitation,
+} from './invitations.schema.js';
 export type {
   NewWorkspace,
   NewWorkspaceMember,

@@ -59,27 +59,31 @@ pnpm start:dev
 
 ## API 端点
 
-| 方法     | 路径                                                    | 说明                                                 |
-| -------- | ------------------------------------------------------- | ---------------------------------------------------- |
-| `GET`    | `/api/v1`                                               | 默认欢迎信息                                         |
-| `POST`   | `/api/v1/echo`                                          | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
-| `POST`   | `/api/v1/auth/register`                                 | 公开；创建用户，返回安全用户视图                     |
-| `POST`   | `/api/v1/auth/login`                                    | 公开；校验凭据并返回 Bearer Access Token             |
-| `POST`   | `/api/v1/auth/refresh`                                  | 使用 HttpOnly Refresh Cookie 轮换 Access Token       |
-| `POST`   | `/api/v1/auth/logout`                                   | 使用 Refresh Cookie 撤销当前会话并清除 Cookie        |
-| `GET`    | `/api/v1/auth/me`                                       | 需要 `Authorization: Bearer <accessToken>`           |
-| `POST`   | `/api/v1/workspaces`                                    | 需要 Bearer；创建 Workspace，当前用户成为 OWNER      |
-| `GET`    | `/api/v1/workspaces`                                    | 需要 Bearer；列出当前用户加入的 Workspaces           |
-| `GET`    | `/api/v1/workspaces/:workspaceId`                       | 需要 Bearer；用户必须是有效成员                      |
-| `PATCH`  | `/api/v1/workspaces/:workspaceId`                       | 需要 Bearer；仅 OWNER/ADMIN 可修改                   |
-| `GET`    | `/api/v1/workspaces/:workspaceId/members`               | 需要 Bearer；有效成员可查看成员列表                  |
-| `PATCH`  | `/api/v1/workspaces/:workspaceId/members/:membershipId` | OWNER/ADMIN；不能破坏最后一个 Owner                  |
-| `DELETE` | `/api/v1/workspaces/:workspaceId/members/:membershipId` | OWNER/ADMIN 移除成员                                 |
-| `POST`   | `/api/v1/workspaces/:workspaceId/leave`                 | 当前成员离开；最后一个 Owner 不可离开                |
-| `GET`    | `/api/v1/health/live`                                   | Liveness，只检查进程是否可响应                       |
-| `GET`    | `/api/v1/health/ready`                                  | Readiness，检查 PostgreSQL 和 Redis                  |
-| `GET`    | `/api/v1/docs`                                          | Swagger UI                                           |
-| `GET`    | `/api/v1/docs-json`                                     | OpenAPI JSON                                         |
+| 方法     | 路径                                                               | 说明                                                 |
+| -------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
+| `GET`    | `/api/v1`                                                          | 默认欢迎信息                                         |
+| `POST`   | `/api/v1/echo`                                                     | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
+| `POST`   | `/api/v1/auth/register`                                            | 公开；创建用户，返回安全用户视图                     |
+| `POST`   | `/api/v1/auth/login`                                               | 公开；校验凭据并返回 Bearer Access Token             |
+| `POST`   | `/api/v1/auth/refresh`                                             | 使用 HttpOnly Refresh Cookie 轮换 Access Token       |
+| `POST`   | `/api/v1/auth/logout`                                              | 使用 Refresh Cookie 撤销当前会话并清除 Cookie        |
+| `GET`    | `/api/v1/auth/me`                                                  | 需要 `Authorization: Bearer <accessToken>`           |
+| `POST`   | `/api/v1/workspaces`                                               | 需要 Bearer；创建 Workspace，当前用户成为 OWNER      |
+| `GET`    | `/api/v1/workspaces`                                               | 需要 Bearer；列出当前用户加入的 Workspaces           |
+| `GET`    | `/api/v1/workspaces/:workspaceId`                                  | 需要 Bearer；用户必须是有效成员                      |
+| `PATCH`  | `/api/v1/workspaces/:workspaceId`                                  | 需要 Bearer；仅 OWNER/ADMIN 可修改                   |
+| `GET`    | `/api/v1/workspaces/:workspaceId/members`                          | 需要 Bearer；有效成员可查看成员列表                  |
+| `PATCH`  | `/api/v1/workspaces/:workspaceId/members/:membershipId`            | OWNER/ADMIN；不能破坏最后一个 Owner                  |
+| `DELETE` | `/api/v1/workspaces/:workspaceId/members/:membershipId`            | OWNER/ADMIN 移除成员                                 |
+| `POST`   | `/api/v1/workspaces/:workspaceId/leave`                            | 当前成员离开；最后一个 Owner 不可离开                |
+| `POST`   | `/api/v1/workspaces/:workspaceId/invitations`                      | OWNER/ADMIN 创建邀请；原始 Token 只返回一次          |
+| `GET`    | `/api/v1/workspaces/:workspaceId/invitations`                      | OWNER/ADMIN 查看邀请列表                             |
+| `POST`   | `/api/v1/workspaces/:workspaceId/invitations/:invitationId/revoke` | OWNER/ADMIN 撤销 PENDING 邀请                        |
+| `POST`   | `/api/v1/invitations/accept`                                       | 已登录用户使用一次性 Token 接受邀请                  |
+| `GET`    | `/api/v1/health/live`                                              | Liveness，只检查进程是否可响应                       |
+| `GET`    | `/api/v1/health/ready`                                             | Readiness，检查 PostgreSQL 和 Redis                  |
+| `GET`    | `/api/v1/docs`                                                     | Swagger UI                                           |
+| `GET`    | `/api/v1/docs-json`                                                | OpenAPI JSON                                         |
 
 示例：
 
@@ -214,6 +218,7 @@ docker compose exec postgres psql -U deskpilot -d deskpilot_dev \
 - [技术决策记录](doc/design/decisions.md)
 - [E2.1 User + Authentication 设计](doc/design/e2.1-user-auth-decisions.md)
 - [Workspace 领域模型](doc/domain/workspace.md)
+- [Invitation 领域模型](doc/domain/invitation.md)
 - [部署基线](doc/deployment.md)
 - [修复计划执行记录](doc/plan/2026-12-02-fix-plan-execution.md)
 - [审查报告](doc/review/2026-11-29-project-review.md)
@@ -241,6 +246,7 @@ pnpm test:e2e
 - `workspaces` / `workspace_members` schema、唯一约束、Owner 事务与租户隔离 Repository。
 - Workspace HTTP API：创建、列表、详情、Owner/Admin PATCH；非成员 404、Member PATCH 403、重复 slug 409。
 - Membership API：成员列表、角色/状态调整、移除、离开；最后一个 active Owner 受保护。
+- Invitation API：创建、列表、接受、撤销；Token Hash、一次性 URL、过期与重放保护。
 - 注册/登录/me、Argon2id 哈希、重复邮箱、错误密码、无/无效/过期 Token、禁用用户。
 - Refresh Cookie 轮换、旧 Token 重放撤销 family、logout 撤销会话。
 
@@ -266,5 +272,5 @@ pnpm test:e2e
 - [x] E2：Workspace 租户迁移、schema、Migration、Owner 事务 Repository、Workspace HTTP API
 - [x] E2：Refresh Session、Refresh Cookie 轮换、logout
 - [x] E2：Membership 管理（列表、角色/状态、移除、离开、最后一个 Owner 保护）
-- [ ] E2：Invitation
+- [x] E2：Invitation 创建、接受、撤销、过期和重放保护
 - [ ] E3：Knowledge Base + Document Management

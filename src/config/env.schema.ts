@@ -74,6 +74,12 @@ export const envSchema = z
       .optional()
       .transform((value) => (value === '' ? undefined : value)),
 
+    INVITATION_TOKEN_PEPPER: z.string().min(32),
+    INVITATION_URL_BASE: z
+      .string()
+      .url()
+      .default('http://localhost:3000/invite'),
+
     SWAGGER_ENABLED: z
       .enum(['true', 'false'])
       .default('false')

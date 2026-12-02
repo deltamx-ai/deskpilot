@@ -21,6 +21,9 @@ export default defineConfig({
       REFRESH_TOKEN_PEPPER:
         process.env.REFRESH_TOKEN_PEPPER ??
         'test-refresh-pepper-at-least-32-characters',
+      INVITATION_TOKEN_PEPPER:
+        process.env.INVITATION_TOKEN_PEPPER ??
+        'test-invitation-pepper-at-least-32-characters',
       REDIS_DB: String(testRedisDb),
       SWAGGER_ENABLED: 'true',
       CORS_ORIGINS: 'https://allowed.example',
