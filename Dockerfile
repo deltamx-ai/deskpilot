@@ -21,12 +21,16 @@ FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV STORAGE_ROOT=/app/var/storage
 
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json pnpm-lock.yaml ./
 
+RUN mkdir -p /app/var/storage && chown -R node:node /app/var
+
 USER node
+VOLUME ["/app/var/storage"]
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

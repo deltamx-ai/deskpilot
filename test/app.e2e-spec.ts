@@ -85,5 +85,14 @@ describe('AppController (e2e)', () => {
 
     expect(response.body.components.securitySchemes.bearer).toBeDefined();
     expect(response.body.paths['/api/v1/auth/me'].get.security).toBeDefined();
+    expect(response.body.paths['/api/v1/workspaces']).toBeDefined();
+    expect(
+      response.body.paths[
+        '/api/v1/workspaces/{workspaceId}/conversations/{conversationId}/messages'
+      ],
+    ).toBeDefined();
+    expect(
+      response.body.paths['/api/v1/workspaces/{workspaceId}/usage'],
+    ).toBeDefined();
   });
 });

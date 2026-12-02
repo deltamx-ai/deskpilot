@@ -320,3 +320,4 @@ pnpm test:e2e
 - [x] E5：发布、Chunk 预览、失败重试与 pgvector 当前发布版本 Retrieval
 - [x] E6：Conversation / RAG / Source 校验 / Idempotency
 - [x] E7：Feedback / Usage / Audit
+- [x] E8/E9：OpenAPI 契约检查、CI 容器构建、Worker/存储/Secret 部署基线
