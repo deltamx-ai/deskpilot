@@ -1,6 +1,6 @@
 # DeskPilot API
 
-DeskPilot — AI Knowledge Assistant 的后端。E1 工程骨架与基础设施已通过验收；**E2.1：User + Authentication** 已完成，包含注册、登录、当前用户与 Bearer JWT 认证。
+DeskPilot — AI Knowledge Assistant 的后端。E1 工程骨架与基础设施、E2.1 User + Authentication 已完成；当前租户边界为 Workspace，已提供创建、列表、详情与 Owner/Admin 更新 API。
 
 ## 技术栈
 
@@ -59,21 +59,21 @@ pnpm start:dev
 
 ## API 端点
 
-| 方法    | 路径                                    | 说明                                                 |
-| ------- | --------------------------------------- | ---------------------------------------------------- |
-| `GET`   | `/api/v1`                               | 默认欢迎信息                                         |
-| `POST`  | `/api/v1/echo`                          | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
-| `POST`  | `/api/v1/auth/register`                 | 公开；创建用户，返回安全用户视图                     |
-| `POST`  | `/api/v1/auth/login`                    | 公开；校验凭据并返回 Bearer Access Token             |
-| `GET`   | `/api/v1/auth/me`                       | 需要 `Authorization: Bearer <accessToken>`           |
-| `POST`  | `/api/v1/organizations`                 | 需要 Bearer；创建企业，当前用户成为 Owner            |
-| `GET`   | `/api/v1/organizations`                 | 需要 Bearer；列出当前用户加入的企业                  |
-| `GET`   | `/api/v1/organizations/:organizationId` | 需要 Bearer；用户必须是有效成员                      |
-| `PATCH` | `/api/v1/organizations/:organizationId` | 需要 Bearer；仅 Owner/Admin 可修改                   |
-| `GET`   | `/api/v1/health/live`                   | Liveness，只检查进程是否可响应                       |
-| `GET`   | `/api/v1/health/ready`                  | Readiness，检查 PostgreSQL 和 Redis                  |
-| `GET`   | `/api/v1/docs`                          | Swagger UI                                           |
-| `GET`   | `/api/v1/docs-json`                     | OpenAPI JSON                                         |
+| 方法    | 路径                              | 说明                                                 |
+| ------- | --------------------------------- | ---------------------------------------------------- |
+| `GET`   | `/api/v1`                         | 默认欢迎信息                                         |
+| `POST`  | `/api/v1/echo`                    | 校验冒烟测试，验证全局 ValidationPipe 和统一错误格式 |
+| `POST`  | `/api/v1/auth/register`           | 公开；创建用户，返回安全用户视图                     |
+| `POST`  | `/api/v1/auth/login`              | 公开；校验凭据并返回 Bearer Access Token             |
+| `GET`   | `/api/v1/auth/me`                 | 需要 `Authorization: Bearer <accessToken>`           |
+| `POST`  | `/api/v1/workspaces`              | 需要 Bearer；创建 Workspace，当前用户成为 OWNER      |
+| `GET`   | `/api/v1/workspaces`              | 需要 Bearer；列出当前用户加入的 Workspaces           |
+| `GET`   | `/api/v1/workspaces/:workspaceId` | 需要 Bearer；用户必须是有效成员                      |
+| `PATCH` | `/api/v1/workspaces/:workspaceId` | 需要 Bearer；仅 OWNER/ADMIN 可修改                   |
+| `GET`   | `/api/v1/health/live`             | Liveness，只检查进程是否可响应                       |
+| `GET`   | `/api/v1/health/ready`            | Readiness，检查 PostgreSQL 和 Redis                  |
+| `GET`   | `/api/v1/docs`                    | Swagger UI                                           |
+| `GET`   | `/api/v1/docs-json`               | OpenAPI JSON                                         |
 
 示例：
 
@@ -120,7 +120,7 @@ src/
 ├── app.controller.ts        # 默认控制器 + echo 校验示例
 ├── auth/                    # 注册/登录/me、Guard、Public/CurrentUser、DTO
 ├── users/                   # UsersRepository / UsersService / 安全用户视图
-├── organizations/           # Organization/OrganizationMember schema 与 Repository
+├── workspaces/           # Workspace/WorkspaceMember schema、Repository、Service、Controller
 ├── security/                # Argon2id PasswordHasher
 ├── config/                  # ConfigModule、Zod env schema
 ├── database/                # pg Pool、Drizzle Provider、DatabaseService
@@ -202,7 +202,7 @@ docker compose exec postgres psql -U deskpilot -d deskpilot_dev \
 
 - [技术决策记录](doc/design/decisions.md)
 - [E2.1 User + Authentication 设计](doc/design/e2.1-user-auth-decisions.md)
-- [E2.2 Organization 领域模型](doc/domain/organization.md)
+- [Workspace 领域模型](doc/domain/workspace.md)
 - [部署基线](doc/deployment.md)
 - [修复计划执行记录](doc/plan/2026-12-02-fix-plan-execution.md)
 - [审查报告](doc/review/2026-11-29-project-review.md)
@@ -227,8 +227,8 @@ pnpm test:e2e
 - BullMQ 测试 Job 的生产与消费。
 - API-only 进程不会注册队列消费者；只有 worker 测试模块会消费 Job。
 - `users` 表默认值、UUID、Email 唯一约束与规范化约束。
-- `organizations` / `organization_members` schema、唯一约束、Owner 事务与租户隔离 Repository。
-- Organization HTTP API：创建、列表、详情、Owner/Admin PATCH；非成员 404、Member PATCH 403、重复 slug 409。
+- `workspaces` / `workspace_members` schema、唯一约束、Owner 事务与租户隔离 Repository。
+- Workspace HTTP API：创建、列表、详情、Owner/Admin PATCH；非成员 404、Member PATCH 403、重复 slug 409。
 - 注册/登录/me、Argon2id 哈希、重复邮箱、错误密码、无/无效/过期 Token、禁用用户。
 
 ## 安全与日志
@@ -250,6 +250,6 @@ pnpm test:e2e
 - [x] Liveness / Readiness
 - [x] 单元测试和 E2E 测试
 - [x] E2.1：`users` schema、Repository、Argon2id、AuthService、Bearer JWT、Guard、注册/登录/me API（[设计决策](doc/design/e2.1-user-auth-decisions.md)）
-- [x] E2.2 Challenge 1：`organizations` / `organization_members` schema、Migration、Owner 事务 Repository、租户隔离查询（[领域模型](doc/domain/organization.md)）
-- [x] E2.2 Challenge 2：Organization HTTP API、Owner/Admin 授权、跨企业 E2E（[领域模型](doc/domain/organization.md)）
-- [ ] E2.3：Workspace
+- [x] E2：Workspace 租户迁移、schema、Migration、Owner 事务 Repository、Workspace HTTP API
+- [ ] E2：Refresh Session、Membership 管理、Invitation
+- [ ] E3：Knowledge Base + Document Management

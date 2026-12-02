@@ -56,8 +56,8 @@
 - **原因**：许可证涉及项目所有权和分发意图，不能由实现者默认决定。
 - **影响**：公开分发前需要补充 LICENSE 和仓库描述/topics。
 
-## 2026-12-02：Organization 与 Owner 模型
+## 2026-12-02：Workspace 取代 Organization 租户
 
-- **决策**：Organization 与 User 通过 `organization_members` 关联；Owner 是 Membership role，不在 `organizations` 存第二份 `owner_id`；创建 Organization 与 Owner Membership 必须在同一事务。
-- **原因**：支持多租户多对多关系，避免 Owner 与成员两份真相；事务保证不会出现无 Owner 的企业。
-- **影响**：后续 Organization API 必须通过 `findByIdForUser` 或等价的带成员范围查询做租户授权，不能只按 URL 的 organizationId 查询。
+- **决策**：以 DeskPilot V1 API 计划为准，Workspace 是租户边界；原 `organizations` / `organization_members` 通过 migration 重命名为 `workspaces` / `workspace_members`，角色为 Membership role。
+- **原因**：新 API 契约以 `/workspaces` 和 `OWNER/ADMIN/KNOWLEDGE_MANAGER/MEMBER` 为统一入口，避免同时维护两套租户模型。
+- **影响**：后续所有 Knowledge Base、Document、Conversation 必须带 `workspaceId` 过滤；非成员统一 404，角色授权在 Service/Policy 中完成。API 输出角色/状态大写，数据库内部保留小写 enum 并做映射。

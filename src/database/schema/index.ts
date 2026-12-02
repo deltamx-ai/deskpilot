@@ -1,11 +1,11 @@
-import {
-  organizationMemberRole,
-  organizationMembers,
-  organizationMemberStatus,
-  organizations,
-  organizationStatus,
-} from './organizations.schema.js';
 import { users, userStatus } from './users.schema.js';
+import {
+  workspaceMemberStatus,
+  workspaceMembers,
+  workspaceRole,
+  workspaces,
+  workspaceStatus,
+} from './workspaces.schema.js';
 
 /**
  * Drizzle schema entry point. Every table module is registered here so both
@@ -13,24 +13,24 @@ import { users, userStatus } from './users.schema.js';
  */
 export const schema = {
   users,
-  organizations,
-  organizationMembers,
+  workspaces,
+  workspaceMembers,
 };
 
 export {
   users,
   userStatus,
-  organizations,
-  organizationStatus,
-  organizationMembers,
-  organizationMemberRole,
-  organizationMemberStatus,
+  workspaces,
+  workspaceStatus,
+  workspaceMembers,
+  workspaceRole,
+  workspaceMemberStatus,
 };
 
 export type { NewUser, User } from './users.schema.js';
 export type {
-  NewOrganization,
-  NewOrganizationMember,
-  Organization,
-  OrganizationMember,
-} from './organizations.schema.js';
+  NewWorkspace,
+  NewWorkspaceMember,
+  Workspace,
+  WorkspaceMember,
+} from './workspaces.schema.js';

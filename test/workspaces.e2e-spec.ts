@@ -9,19 +9,19 @@ import { configureApp } from './../src/app.setup.js';
 import { DRIZZLE } from './../src/database/database.constants.js';
 import type { Database } from './../src/database/database.types.js';
 import {
-  organizationMembers,
-  organizations,
-} from './../src/database/schema/organizations.schema.js';
+  workspaceMembers,
+  workspaces,
+} from './../src/database/schema/workspaces.schema.js';
 import { users } from './../src/database/schema/users.schema.js';
 
 const PASSWORD = 'correct horse battery staple';
 
-describe('Organizations (e2e)', () => {
+describe('Workspaces (e2e)', () => {
   let app: INestApplication<App>;
   let db: Database;
   let owner: { id: string; email: string; token: string };
   let other: { id: string; email: string; token: string };
-  const organizationIds: string[] = [];
+  const workspaceIds: string[] = [];
   const emails: string[] = [];
 
   async function registerAndLogin(prefix: string) {
@@ -64,10 +64,8 @@ describe('Organizations (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (organizationIds.length > 0) {
-      await db
-        .delete(organizations)
-        .where(inArray(organizations.id, organizationIds));
+    if (workspaceIds.length > 0) {
+      await db.delete(workspaces).where(inArray(workspaces.id, workspaceIds));
     }
 
     if (emails.length > 0) {
@@ -77,17 +75,17 @@ describe('Organizations (e2e)', () => {
     await app.close();
   });
 
-  it('requires authentication for organization endpoints', async () => {
+  it('requires authentication for workspace endpoints', async () => {
     await request(app.getHttpServer())
-      .post('/api/v1/organizations')
+      .post('/api/v1/workspaces')
       .send({ name: 'No Auth', slug: `no-auth-${randomUUID()}` })
       .expect(401);
   });
 
-  it('creates an organization and makes the caller owner', async () => {
+  it('creates an workspace and makes the caller owner', async () => {
     const slug = `acme-${randomUUID()}`;
     const response = await request(app.getHttpServer())
-      .post('/api/v1/organizations')
+      .post('/api/v1/workspaces')
       .set('Authorization', `Bearer ${owner.token}`)
       .send({
         name: '  Acme Knowledge  ',
@@ -98,81 +96,81 @@ describe('Organizations (e2e)', () => {
     expect(response.body).toMatchObject({
       name: 'Acme Knowledge',
       slug,
-      status: 'active',
-      role: 'owner',
+      status: 'ACTIVE',
+      role: 'OWNER',
     });
-    organizationIds.push(response.body.id);
+    workspaceIds.push(response.body.id);
 
     const [membership] = await db
       .select()
-      .from(organizationMembers)
+      .from(workspaceMembers)
       .where(
         and(
-          eq(organizationMembers.organizationId, response.body.id),
-          eq(organizationMembers.userId, owner.id),
+          eq(workspaceMembers.workspaceId, response.body.id),
+          eq(workspaceMembers.userId, owner.id),
         ),
       );
 
     expect(membership).toMatchObject({ role: 'owner', status: 'active' });
   });
 
-  it('lists only organizations the current user belongs to', async () => {
+  it('lists only workspaces the current user belongs to', async () => {
     const ownerList = await request(app.getHttpServer())
-      .get('/api/v1/organizations')
+      .get('/api/v1/workspaces')
       .set('Authorization', `Bearer ${owner.token}`)
       .expect(200);
 
     expect(ownerList.body).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: organizationIds[0], role: 'owner' }),
+        expect.objectContaining({ id: workspaceIds[0], role: 'OWNER' }),
       ]),
     );
 
     const otherList = await request(app.getHttpServer())
-      .get('/api/v1/organizations')
+      .get('/api/v1/workspaces')
       .set('Authorization', `Bearer ${other.token}`)
       .expect(200);
 
     expect(otherList.body).toEqual([]);
   });
 
-  it('hides an organization from a non-member with 404', async () => {
+  it('hides an workspace from a non-member with 404', async () => {
     await request(app.getHttpServer())
-      .get(`/api/v1/organizations/${organizationIds[0]}`)
+      .get(`/api/v1/workspaces/${workspaceIds[0]}`)
       .set('Authorization', `Bearer ${other.token}`)
       .expect(404);
 
     await request(app.getHttpServer())
-      .patch(`/api/v1/organizations/${organizationIds[0]}`)
+      .patch(`/api/v1/workspaces/${workspaceIds[0]}`)
       .set('Authorization', `Bearer ${other.token}`)
       .send({ name: 'Hijacked' })
       .expect(404);
   });
 
-  it('allows an owner to update the organization', async () => {
+  it('allows an owner to update the workspace', async () => {
     const newSlug = `acme-updated-${randomUUID()}`;
     const response = await request(app.getHttpServer())
-      .patch(`/api/v1/organizations/${organizationIds[0]}`)
+      .patch(`/api/v1/workspaces/${workspaceIds[0]}`)
       .set('Authorization', `Bearer ${owner.token}`)
       .send({ name: 'Acme Updated', slug: newSlug })
       .expect(200);
 
     expect(response.body).toMatchObject({
-      id: organizationIds[0],
+      id: workspaceIds[0],
       name: 'Acme Updated',
       slug: newSlug,
-      role: 'owner',
+      role: 'OWNER',
     });
   });
 
   it('rejects a duplicate slug with 409', async () => {
     const current = await request(app.getHttpServer())
-      .get(`/api/v1/organizations/${organizationIds[0]}`)
+      .get(`/api/v1/workspaces/${workspaceIds[0]}`)
       .set('Authorization', `Bearer ${owner.token}`)
       .expect(200);
 
     await request(app.getHttpServer())
-      .post('/api/v1/organizations')
+      .post('/api/v1/workspaces')
       .set('Authorization', `Bearer ${other.token}`)
       .send({
         name: 'Duplicate Slug',
@@ -182,55 +180,55 @@ describe('Organizations (e2e)', () => {
   });
 
   it('allows an active member to read but not update, and an admin to update', async () => {
-    await db.insert(organizationMembers).values({
-      organizationId: organizationIds[0],
+    await db.insert(workspaceMembers).values({
+      workspaceId: workspaceIds[0],
       userId: other.id,
       role: 'member',
       status: 'active',
     });
 
     await request(app.getHttpServer())
-      .get(`/api/v1/organizations/${organizationIds[0]}`)
+      .get(`/api/v1/workspaces/${workspaceIds[0]}`)
       .set('Authorization', `Bearer ${other.token}`)
       .expect(200);
 
     await request(app.getHttpServer())
-      .patch(`/api/v1/organizations/${organizationIds[0]}`)
+      .patch(`/api/v1/workspaces/${workspaceIds[0]}`)
       .set('Authorization', `Bearer ${other.token}`)
       .send({ name: 'Member Cannot Update' })
       .expect(403);
 
     await db
-      .update(organizationMembers)
+      .update(workspaceMembers)
       .set({ role: 'admin' })
       .where(
         and(
-          eq(organizationMembers.organizationId, organizationIds[0]),
-          eq(organizationMembers.userId, other.id),
+          eq(workspaceMembers.workspaceId, workspaceIds[0]),
+          eq(workspaceMembers.userId, other.id),
         ),
       );
 
     await request(app.getHttpServer())
-      .patch(`/api/v1/organizations/${organizationIds[0]}`)
+      .patch(`/api/v1/workspaces/${workspaceIds[0]}`)
       .set('Authorization', `Bearer ${other.token}`)
       .send({ name: 'Admin Updated' })
       .expect(200);
   });
 
-  it('validates organization id and create payload', async () => {
+  it('validates workspace id and create payload', async () => {
     await request(app.getHttpServer())
-      .get('/api/v1/organizations/not-a-uuid')
+      .get('/api/v1/workspaces/not-a-uuid')
       .set('Authorization', `Bearer ${owner.token}`)
       .expect(400);
 
     await request(app.getHttpServer())
-      .post('/api/v1/organizations')
+      .post('/api/v1/workspaces')
       .set('Authorization', `Bearer ${owner.token}`)
       .send({ name: '', slug: 'Not A Slug' })
       .expect(400);
 
     await request(app.getHttpServer())
-      .patch(`/api/v1/organizations/${organizationIds[0]}`)
+      .patch(`/api/v1/workspaces/${workspaceIds[0]}`)
       .set('Authorization', `Bearer ${owner.token}`)
       .send({ name: '   ' })
       .expect(400);

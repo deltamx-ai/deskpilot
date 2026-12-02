@@ -8,11 +8,11 @@ const trimName = ({ value }: { value: unknown }): unknown =>
 const normalizeSlug = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
-export class CreateOrganizationDto {
+export class CreateWorkspaceDto {
   @ApiProperty({
     example: 'Acme Knowledge',
     maxLength: 160,
-    description: 'Display name of the organization',
+    description: 'Display name of the workspace',
   })
   @Transform(trimName)
   @IsString()

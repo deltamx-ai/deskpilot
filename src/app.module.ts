@@ -8,7 +8,7 @@ import { AppConfigModule } from './config/config.module.js';
 import { CommonModule } from './common/common.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
-import { OrganizationsModule } from './organizations/organizations.module.js';
+import { WorkspacesModule } from './workspaces/workspaces.module.js';
 import { QueueModule } from './infrastructure/queue/queue.module.js';
 import { RedisModule } from './infrastructure/redis/redis.module.js';
 
@@ -33,7 +33,7 @@ import { RedisModule } from './infrastructure/redis/redis.module.js';
     RedisModule,
     QueueModule,
     HealthModule,
-    OrganizationsModule,
+    WorkspacesModule,
   ],
   controllers: [AppController],
   providers: [AppService, ThrottlerGuard],

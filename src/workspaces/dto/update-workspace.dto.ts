@@ -14,7 +14,7 @@ const trimName = ({ value }: { value: unknown }): unknown =>
 const normalizeSlug = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
-export class UpdateOrganizationDto {
+export class UpdateWorkspaceDto {
   @ApiPropertyOptional({
     example: 'Acme Knowledge Updated',
     maxLength: 160,

@@ -36,7 +36,7 @@ async function resetTestDatabase(): Promise<void> {
   try {
     await client.connect();
     await client.query(
-      'TRUNCATE TABLE users, organizations RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE users, workspaces RESTART IDENTITY CASCADE',
     );
   } finally {
     await client.end();
