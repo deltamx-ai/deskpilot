@@ -258,6 +258,7 @@ docker compose exec postgres psql -U deskpilot -d deskpilot_dev \
 - [Publishing 与 Retrieval](doc/domain/retrieval.md)
 - [Conversation、RAG 与 Feedback](doc/domain/chat.md)
 - [部署基线](doc/deployment.md)
+- [API V1 实施记录](doc/plan/2026-12-02-api-v1-execution.md)
 - [修复计划执行记录](doc/plan/2026-12-02-fix-plan-execution.md)
 - [审查报告](doc/review/2026-11-29-project-review.md)
 
