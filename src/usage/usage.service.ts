@@ -24,6 +24,23 @@ export class UsageService {
     });
   }
 
+  recordEmbedding(input: {
+    workspaceId: string;
+    userId?: string | null;
+    provider: string;
+    model: string;
+    inputTokens: number;
+    latencyMs: number;
+    success: boolean;
+    errorCode?: string | null;
+  }): Promise<void> {
+    return this.repository.record({
+      ...input,
+      operation: 'embedding',
+      outputTokens: 0,
+    });
+  }
+
   summary(workspaceId: string, from?: Date, to?: Date): Promise<UsageSummary> {
     return this.repository.summary(workspaceId, from, to);
   }

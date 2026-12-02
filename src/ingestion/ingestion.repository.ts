@@ -25,6 +25,7 @@ export class IngestionRepository {
       .select({
         workspaceId: documents.workspaceId,
         knowledgeBaseId: documents.knowledgeBaseId,
+        createdBy: documents.createdBy,
         documentId: documents.id,
         documentVersionId: documentVersions.id,
         storageKey: documentVersions.storageKey,

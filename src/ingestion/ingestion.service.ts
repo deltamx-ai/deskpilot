@@ -6,6 +6,7 @@ import {
 } from '../infrastructure/ai/embedding.types.js';
 import { chunkDocument } from './chunker.js';
 import { IngestionRepository } from './ingestion.repository.js';
+import { UsageService } from '../usage/usage.service.js';
 import type { IngestionJobData } from './ingestion.types.js';
 import { parseDocument } from './parser.js';
 
@@ -17,6 +18,7 @@ export class IngestionService {
     private readonly repository: IngestionRepository,
     private readonly storage: StorageService,
     @Inject(EMBEDDING_PROVIDER) private readonly embeddings: EmbeddingProvider,
+    private readonly usageService: UsageService,
   ) {}
 
   async process(job: IngestionJobData): Promise<void> {
@@ -42,9 +44,20 @@ export class IngestionService {
         throw new Error('Document produced no text chunks');
       }
 
+      const embeddingStartedAt = Date.now();
       const embedded = await this.embeddings.embed(
         chunks.map((chunk) => chunk.content),
       );
+
+      await this.usageService.recordEmbedding({
+        workspaceId: context.workspaceId,
+        userId: context.createdBy,
+        provider: embedded.model.startsWith('local') ? 'local' : 'openai',
+        model: embedded.model,
+        inputTokens: embedded.usage?.totalTokens ?? 0,
+        latencyMs: Date.now() - embeddingStartedAt,
+        success: true,
+      });
 
       if (embedded.vectors.length !== chunks.length) {
         throw new Error('Embedding count does not match chunk count');

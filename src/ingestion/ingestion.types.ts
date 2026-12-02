@@ -8,6 +8,7 @@ export interface IngestionJobData {
 export interface IngestionContext {
   workspaceId: string;
   knowledgeBaseId: string;
+  createdBy: string;
   documentId: string;
   documentVersionId: string;
   storageKey: string;

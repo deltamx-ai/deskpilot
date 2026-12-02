@@ -267,6 +267,7 @@ describe('Conversations and grounded chat (e2e)', () => {
       .set('Authorization', `Bearer ${owner.token}`)
       .expect(200);
     expect(usage.body.generationRequests).toBeGreaterThanOrEqual(1);
+    expect(usage.body.embeddingRequests).toBeGreaterThanOrEqual(1);
 
     await request(app.getHttpServer())
       .get(`/api/v1/workspaces/${workspaceId}/usage`)
