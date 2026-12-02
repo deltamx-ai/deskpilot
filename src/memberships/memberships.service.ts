@@ -12,12 +12,14 @@ import type {
 } from './memberships.types.js';
 import type { UpdateMembershipDto } from './dto/update-membership.dto.js';
 import { WorkspacesService } from '../workspaces/workspaces.service.js';
+import { AuditService } from '../audit/audit.service.js';
 
 @Injectable()
 export class MembershipsService {
   constructor(
     private readonly repository: MembershipsRepository,
     private readonly workspacesService: WorkspacesService,
+    private readonly audit: AuditService,
   ) {}
 
   async list(workspaceId: string, userId: string): Promise<MembershipView[]> {
@@ -41,11 +43,23 @@ export class MembershipsService {
     this.assertCanManage(actor.membership.role, target.membership, dto);
 
     try {
-      return await this.repository.update(
+      const updated = await this.repository.update(
         workspaceId,
         membershipId,
         dto as UpdateMembershipInput,
       );
+      await this.audit.record({
+        workspaceId,
+        actorUserId: userId,
+        action: 'membership.updated',
+        targetType: 'workspace_member',
+        targetId: membershipId,
+        metadata: {
+          role: updated.membership.role,
+          status: updated.membership.status,
+        },
+      });
+      return updated;
     } catch (error) {
       if (error instanceof LastWorkspaceOwnerError) {
         throw new ConflictException('LAST_OWNER_REQUIRED');
@@ -76,6 +90,13 @@ export class MembershipsService {
 
     try {
       await this.repository.remove(workspaceId, membershipId);
+      await this.audit.record({
+        workspaceId,
+        actorUserId: userId,
+        action: 'membership.removed',
+        targetType: 'workspace_member',
+        targetId: membershipId,
+      });
     } catch (error) {
       if (error instanceof LastWorkspaceOwnerError) {
         throw new ConflictException('LAST_OWNER_REQUIRED');

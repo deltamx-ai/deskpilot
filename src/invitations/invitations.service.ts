@@ -24,6 +24,7 @@ import {
   InvitationNotPendingError,
 } from './invitations.errors.js';
 import { InvitationsRepository } from './invitations.repository.js';
+import { AuditService } from '../audit/audit.service.js';
 import type { AcceptedInvitation } from './invitations.types.js';
 import type { WorkspaceInvitation } from '../database/schema/invitations.schema.js';
 
@@ -40,6 +41,7 @@ export class InvitationsService {
   constructor(
     private readonly repository: InvitationsRepository,
     private readonly workspacesService: WorkspacesService,
+    private readonly audit: AuditService,
     configService: ConfigService,
   ) {
     this.pepper = configService.getOrThrow<string>('INVITATION_TOKEN_PEPPER');
@@ -84,6 +86,15 @@ export class InvitationsService {
     const inviteUrl = new URL(this.inviteBase);
     inviteUrl.searchParams.set('token', token);
 
+    await this.audit.record({
+      workspaceId,
+      actorUserId: userId,
+      action: 'invitation.created',
+      targetType: 'workspace_invitation',
+      targetId: invitation.id,
+      metadata: { email, role: invitation.role },
+    });
+
     return { invitation, inviteUrl: inviteUrl.toString() };
   }
 
@@ -101,10 +112,18 @@ export class InvitationsService {
     dto: AcceptInvitationDto,
   ): Promise<AcceptedInvitation> {
     try {
-      return await this.repository.accept(
+      const accepted = await this.repository.accept(
         hashRefreshToken(dto.token, this.pepper),
         user,
       );
+      await this.audit.record({
+        workspaceId: accepted.workspace.id,
+        actorUserId: user.id,
+        action: 'invitation.accepted',
+        targetType: 'workspace_invitation',
+        targetId: accepted.invitation.id,
+      });
+      return accepted;
     } catch (error) {
       this.mapInvitationError(error);
     }
@@ -120,6 +139,13 @@ export class InvitationsService {
 
     try {
       await this.repository.revoke(workspaceId, invitationId);
+      await this.audit.record({
+        workspaceId,
+        actorUserId: userId,
+        action: 'invitation.revoked',
+        targetType: 'workspace_invitation',
+        targetId: invitationId,
+      });
     } catch (error) {
       this.mapInvitationError(error);
     }

@@ -210,6 +210,7 @@ export class DocumentsController {
   }
 
   @Post('documents/:documentId/versions/:versionId/publish')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Publish a processed document version' })
   @ApiOkResponse({ type: DocumentVersionResponseDto })
   async publish(

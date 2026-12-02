@@ -1,4 +1,18 @@
 import {
+  answerFeedback,
+  feedbackRating,
+  feedbackReason,
+} from './feedback.schema.js';
+import { aiUsageEvents, aiUsageOperation } from './usage.schema.js';
+import { auditLogs } from './audit.schema.js';
+import {
+  answerStatus,
+  conversations,
+  messageRole,
+  messages,
+  messageSources,
+} from './conversations.schema.js';
+import {
   invitationStatus,
   workspaceInvitations,
 } from './invitations.schema.js';
@@ -41,6 +55,12 @@ export const schema = {
   documentVersions,
   ingestionRuns,
   documentChunks,
+  conversations,
+  messages,
+  messageSources,
+  answerFeedback,
+  aiUsageEvents,
+  auditLogs,
 };
 
 export {
@@ -64,6 +84,17 @@ export {
   ingestionRunStatus,
   documentChunks,
   ingestionRunStage,
+  conversations,
+  messages,
+  messageSources,
+  answerStatus,
+  messageRole,
+  answerFeedback,
+  feedbackRating,
+  feedbackReason,
+  aiUsageEvents,
+  aiUsageOperation,
+  auditLogs,
 };
 
 export type { NewUser, User } from './users.schema.js';

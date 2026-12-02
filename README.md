@@ -91,6 +91,15 @@ pnpm start:dev
 | `POST`   | `/api/v1/workspaces/:workspaceId/documents/:documentId/versions/:versionId/retry`   | 管理者重试失败版本                                   |
 | `POST`   | `/api/v1/workspaces/:workspaceId/documents/:documentId/versions/:versionId/publish` | 管理者发布 READY_FOR_REVIEW 版本                     |
 | `GET`    | `/api/v1/workspaces/:workspaceId/documents/:documentId/versions/:versionId/chunks`  | 管理者预览 Chunk                                     |
+| `POST`   | `/api/v1/workspaces/:workspaceId/conversations`                                     | 创建会话；绑定一个 Knowledge Base                    |
+| `GET`    | `/api/v1/workspaces/:workspaceId/conversations`                                     | 当前用户会话列表                                     |
+| `GET`    | `/api/v1/workspaces/:workspaceId/conversations/:conversationId`                     | 会话详情                                             |
+| `GET`    | `/api/v1/workspaces/:workspaceId/conversations/:conversationId/messages`            | 消息历史                                             |
+| `POST`   | `/api/v1/workspaces/:workspaceId/conversations/:conversationId/messages`            | RAG 提问，支持 Idempotency-Key                       |
+| `GET`    | `/api/v1/workspaces/:workspaceId/messages/:messageId/sources/:sourceId`             | 获取已验证来源                                       |
+| `PUT`    | `/api/v1/workspaces/:workspaceId/messages/:messageId/feedback`                      | 创建/更新评价                                        |
+| `GET`    | `/api/v1/workspaces/:workspaceId/messages/:messageId/feedback/me`                   | 我的评价                                             |
+| `GET`    | `/api/v1/workspaces/:workspaceId/usage`                                             | OWNER/ADMIN 查看用量                                 |
 | `GET`    | `/api/v1/health/live`                                                               | Liveness，只检查进程是否可响应                       |
 | `GET`    | `/api/v1/health/ready`                                                              | Readiness，检查 PostgreSQL 和 Redis                  |
 | `GET`    | `/api/v1/docs`                                                                      | Swagger UI                                           |
@@ -210,6 +219,8 @@ test/                        # E2E 测试
 | `EMBEDDING_BATCH_SIZE`        | 否     | 默认 `32`                                                 |
 | `RETRIEVAL_TOP_K`             | 否     | 默认 `6`                                                  |
 | `RETRIEVAL_MIN_SCORE`         | 否     | 默认 `0.2`                                                |
+| `LLM_PROVIDER`                | 否     | `openai` / `local`，默认 `openai`                         |
+| `OPENAI_LLM_MODEL`            | 否     | 默认 `gpt-4.1-mini`                                       |
 
 缺少必填变量时，ConfigModule 会在启动阶段失败并打印字段名，而不是等到第一次访问数据库才报错。
 
@@ -245,6 +256,7 @@ docker compose exec postgres psql -U deskpilot -d deskpilot_dev \
 - [Knowledge Base 与 Document](doc/domain/document.md)
 - [Ingestion Pipeline](doc/domain/ingestion.md)
 - [Publishing 与 Retrieval](doc/domain/retrieval.md)
+- [Conversation、RAG 与 Feedback](doc/domain/chat.md)
 - [部署基线](doc/deployment.md)
 - [修复计划执行记录](doc/plan/2026-12-02-fix-plan-execution.md)
 - [审查报告](doc/review/2026-11-29-project-review.md)
@@ -276,6 +288,7 @@ pnpm test:e2e
 - Knowledge Base/Document API：KB CRUD/归档、PDF/Markdown 上传、版本、Ingestion Run、文档归档。
 - Ingestion Worker：Markdown/PDF 解析、结构切块、Embedding、Chunk/Vector 持久化与失败状态。
 - Publishing/Retrieval：Chunk 预览、版本发布、失败重试、pgvector 当前发布版本检索。
+- Chat/RAG：Conversation、消息、检索增强回答、Source 校验、Feedback、Usage、Audit。
 - 注册/登录/me、Argon2id 哈希、重复邮箱、错误密码、无/无效/过期 Token、禁用用户。
 - Refresh Cookie 轮换、旧 Token 重放撤销 family、logout 撤销会话。
 
@@ -305,3 +318,5 @@ pnpm test:e2e
 - [x] E3：Knowledge Base + Document Management（上传/版本/Ingestion Run）
 - [x] E4：Parser + Chunker + Embedding + Worker（Markdown/PDF、1536 维向量、幂等 Job）
 - [x] E5：发布、Chunk 预览、失败重试与 pgvector 当前发布版本 Retrieval
+- [x] E6：Conversation / RAG / Source 校验 / Idempotency
+- [x] E7：Feedback / Usage / Audit

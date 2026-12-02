@@ -5,6 +5,10 @@ import { AppController } from './app.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AppService } from './app.service.js';
 import { AppConfigModule } from './config/config.module.js';
+import { AuditModule } from './audit/audit.module.js';
+import { ChatModule } from './chat/chat.module.js';
+import { FeedbackModule } from './feedback/feedback.module.js';
+import { UsageModule } from './usage/usage.module.js';
 import { CommonModule } from './common/common.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
@@ -19,6 +23,7 @@ import { RedisModule } from './infrastructure/redis/redis.module.js';
 @Module({
   imports: [
     AppConfigModule,
+    AuditModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
@@ -42,6 +47,9 @@ import { RedisModule } from './infrastructure/redis/redis.module.js';
     InvitationsModule,
     KnowledgeBasesModule,
     DocumentsModule,
+    ChatModule,
+    FeedbackModule,
+    UsageModule,
   ],
   controllers: [AppController],
   providers: [AppService, ThrottlerGuard],

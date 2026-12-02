@@ -30,6 +30,7 @@ export default defineConfig({
       EMBEDDING_DIMENSIONS: '1536',
       RETRIEVAL_TOP_K: '6',
       RETRIEVAL_MIN_SCORE: '0.2',
+      LLM_PROVIDER: 'local',
       REDIS_DB: String(testRedisDb),
       SWAGGER_ENABLED: 'true',
       CORS_ORIGINS: 'https://allowed.example',

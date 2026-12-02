@@ -16,6 +16,7 @@ import type { WorkspaceMember } from '../database/schema/workspaces.schema.js';
 import { WorkspacesService } from '../workspaces/workspaces.service.js';
 import { DocumentsRepository } from './documents.repository.js';
 import { IngestionQueueService } from '../infrastructure/queue/ingestion-queue.service.js';
+import { AuditService } from '../audit/audit.service.js';
 import type { DocumentDetail, UploadResult } from './documents.types.js';
 import type {
   DocumentVersion,
@@ -44,6 +45,7 @@ export class DocumentsService {
     private readonly workspacesService: WorkspacesService,
     private readonly knowledgeBasesService: KnowledgeBasesService,
     private readonly storage: StorageService,
+    private readonly audit: AuditService,
     configService: ConfigService,
   ) {
     this.maxUploadBytes =
@@ -373,11 +375,20 @@ export class DocumentsService {
     await this.requireManager(workspaceId, userId);
 
     try {
-      return await this.repository.publishVersion(
+      const published = await this.repository.publishVersion(
         workspaceId,
         documentId,
         versionId,
       );
+      await this.audit.record({
+        workspaceId,
+        actorUserId: userId,
+        action: 'document.published',
+        targetType: 'document_version',
+        targetId: versionId,
+        metadata: { documentId },
+      });
+      return published;
     } catch (error) {
       if (error instanceof Error && error.message === 'Document not found') {
         throw new NotFoundException('Document not found');

@@ -98,6 +98,9 @@ export const envSchema = z
 
     RETRIEVAL_TOP_K: z.coerce.number().int().min(1).max(50).default(6),
     RETRIEVAL_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.2),
+
+    LLM_PROVIDER: z.enum(['openai', 'local']).default('openai'),
+    OPENAI_LLM_MODEL: z.string().min(1).default('gpt-4.1-mini'),
     INVITATION_URL_BASE: z
       .string()
       .url()
