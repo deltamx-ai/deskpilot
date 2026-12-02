@@ -34,6 +34,8 @@ describe('validateEnv', () => {
     expect(env.MAX_UPLOAD_BYTES).toBe(20 * 1024 * 1024);
     expect(env.EMBEDDING_PROVIDER).toBe('openai');
     expect(env.EMBEDDING_DIMENSIONS).toBe(1536);
+    expect(env.RETRIEVAL_TOP_K).toBe(6);
+    expect(env.RETRIEVAL_MIN_SCORE).toBe(0.2);
     expect(env.SWAGGER_ENABLED).toBe(false);
     expect(env.CORS_ORIGINS).toBe('');
     expect(env.TRUST_PROXY).toBe(false);

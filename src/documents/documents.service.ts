@@ -17,6 +17,10 @@ import { WorkspacesService } from '../workspaces/workspaces.service.js';
 import { DocumentsRepository } from './documents.repository.js';
 import { IngestionQueueService } from '../infrastructure/queue/ingestion-queue.service.js';
 import type { DocumentDetail, UploadResult } from './documents.types.js';
+import type {
+  DocumentVersion,
+  IngestionRun,
+} from '../database/schema/documents.schema.js';
 import type { UploadDocumentDto } from './dto/upload-document.dto.js';
 
 type Role = WorkspaceMember['role'];
@@ -289,6 +293,133 @@ export class DocumentsService {
     if (!document) {
       throw new NotFoundException('Document not found');
     }
+  }
+
+  async retryVersion(
+    workspaceId: string,
+    documentId: string,
+    versionId: string,
+    userId: string,
+  ): Promise<IngestionRun> {
+    await this.requireManager(workspaceId, userId);
+    const document = await this.repository.findDocument(
+      workspaceId,
+      documentId,
+    );
+
+    if (!document) {
+      throw new NotFoundException('Document not found');
+    }
+
+    const version = await this.repository.findVersion(
+      workspaceId,
+      documentId,
+      versionId,
+    );
+
+    if (!version) {
+      throw new NotFoundException('Document version not found');
+    }
+
+    if (version.status !== 'failed') {
+      throw new ConflictException('VERSION_NOT_FAILED');
+    }
+
+    const runId = randomUUID();
+
+    try {
+      const run = await this.repository.retryVersion(
+        workspaceId,
+        documentId,
+        versionId,
+        runId,
+      );
+
+      await this.ingestionQueue
+        .enqueue({
+          runId: run.id,
+          workspaceId,
+          documentId,
+          documentVersionId: versionId,
+        })
+        .catch((error: unknown) => {
+          this.logger.error(
+            `Failed to enqueue retry run ${run.id}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+
+      return run;
+    } catch (error) {
+      if (error instanceof Error && error.message === 'VERSION_NOT_FAILED') {
+        throw new ConflictException('VERSION_NOT_FAILED');
+      }
+
+      if (error instanceof Error && error.message === 'Version not found') {
+        throw new NotFoundException('Document version not found');
+      }
+
+      throw error;
+    }
+  }
+
+  async publishVersion(
+    workspaceId: string,
+    documentId: string,
+    versionId: string,
+    userId: string,
+  ): Promise<DocumentVersion> {
+    await this.requireManager(workspaceId, userId);
+
+    try {
+      return await this.repository.publishVersion(
+        workspaceId,
+        documentId,
+        versionId,
+      );
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Document not found') {
+        throw new NotFoundException('Document not found');
+      }
+
+      if (error instanceof Error && error.message === 'Version not found') {
+        throw new NotFoundException('Document version not found');
+      }
+
+      if (
+        error instanceof Error &&
+        error.message === 'VERSION_NOT_READY_FOR_REVIEW'
+      ) {
+        throw new ConflictException('VERSION_NOT_READY_FOR_REVIEW');
+      }
+
+      if (error instanceof Error && error.message === 'VERSION_HAS_NO_CHUNKS') {
+        throw new ConflictException('VERSION_HAS_NO_CHUNKS');
+      }
+
+      throw error;
+    }
+  }
+
+  async getChunks(
+    workspaceId: string,
+    documentId: string,
+    versionId: string,
+    userId: string,
+  ) {
+    await this.requireManager(workspaceId, userId);
+    const version = await this.repository.findVersion(
+      workspaceId,
+      documentId,
+      versionId,
+    );
+
+    if (!version) {
+      throw new NotFoundException('Document version not found');
+    }
+
+    return this.repository.listChunks(documentId, versionId);
   }
 
   private async requireManager(

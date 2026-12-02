@@ -34,6 +34,7 @@ import {
 } from './dto/document-response.dto.js';
 import { UploadDocumentDto } from './dto/upload-document.dto.js';
 import { DocumentsService } from './documents.service.js';
+import { ChunkResponseDto } from './dto/chunk-response.dto.js';
 
 @ApiTags('documents')
 @ApiBearerAuth()
@@ -186,6 +187,63 @@ export class DocumentsController {
         user.id,
       ),
     );
+  }
+
+  @Post('documents/:documentId/versions/:versionId/retry')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({ summary: 'Retry a failed ingestion run' })
+  @ApiCreatedResponse({ type: IngestionRunResponseDto })
+  async retry(
+    @CurrentUser() user: UserView,
+    @Param('workspaceId', new ParseUUIDPipe()) workspaceId: string,
+    @Param('documentId', new ParseUUIDPipe()) documentId: string,
+    @Param('versionId', new ParseUUIDPipe()) versionId: string,
+  ): Promise<IngestionRunResponseDto> {
+    return IngestionRunResponseDto.from(
+      await this.documentsService.retryVersion(
+        workspaceId,
+        documentId,
+        versionId,
+        user.id,
+      ),
+    );
+  }
+
+  @Post('documents/:documentId/versions/:versionId/publish')
+  @ApiOperation({ summary: 'Publish a processed document version' })
+  @ApiOkResponse({ type: DocumentVersionResponseDto })
+  async publish(
+    @CurrentUser() user: UserView,
+    @Param('workspaceId', new ParseUUIDPipe()) workspaceId: string,
+    @Param('documentId', new ParseUUIDPipe()) documentId: string,
+    @Param('versionId', new ParseUUIDPipe()) versionId: string,
+  ): Promise<DocumentVersionResponseDto> {
+    return DocumentVersionResponseDto.from(
+      await this.documentsService.publishVersion(
+        workspaceId,
+        documentId,
+        versionId,
+        user.id,
+      ),
+    );
+  }
+
+  @Get('documents/:documentId/versions/:versionId/chunks')
+  @ApiOperation({ summary: 'Preview processed chunks for a version' })
+  @ApiOkResponse({ type: [ChunkResponseDto] })
+  async chunks(
+    @CurrentUser() user: UserView,
+    @Param('workspaceId', new ParseUUIDPipe()) workspaceId: string,
+    @Param('documentId', new ParseUUIDPipe()) documentId: string,
+    @Param('versionId', new ParseUUIDPipe()) versionId: string,
+  ): Promise<ChunkResponseDto[]> {
+    const chunks = await this.documentsService.getChunks(
+      workspaceId,
+      documentId,
+      versionId,
+      user.id,
+    );
+    return chunks.map((chunk) => ChunkResponseDto.from(chunk));
   }
 
   @Get('ingestion-runs/:runId')

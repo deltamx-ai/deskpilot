@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { DRIZZLE } from '../database/database.constants.js';
 import type { Database } from '../database/database.types.js';
+import { documentChunks } from '../database/schema/chunks.schema.js';
 import {
   documentVersions,
   documents,
@@ -296,6 +297,158 @@ export class DocumentsRepository {
       .returning();
 
     return document ?? null;
+  }
+
+  async retryVersion(
+    workspaceId: string,
+    documentId: string,
+    versionId: string,
+    runId: string,
+  ): Promise<IngestionRun> {
+    return this.db.transaction(async (tx) => {
+      const [version] = await tx
+        .select()
+        .from(documentVersions)
+        .where(
+          and(
+            eq(documentVersions.documentId, documentId),
+            eq(documentVersions.id, versionId),
+          ),
+        )
+        .for('update')
+        .limit(1);
+
+      if (!version) {
+        throw new Error('Version not found');
+      }
+
+      if (version.status !== 'failed') {
+        throw new Error('VERSION_NOT_FAILED');
+      }
+
+      await tx
+        .update(documentVersions)
+        .set({ status: 'queued' })
+        .where(eq(documentVersions.id, versionId));
+
+      const [run] = await tx
+        .insert(ingestionRuns)
+        .values({
+          id: runId,
+          workspaceId,
+          documentId,
+          documentVersionId: versionId,
+          status: 'queued',
+          stage: 'queued',
+        })
+        .returning();
+
+      if (!run) {
+        throw new Error('Ingestion run insert returned no row');
+      }
+
+      return run;
+    });
+  }
+
+  async publishVersion(
+    workspaceId: string,
+    documentId: string,
+    versionId: string,
+  ): Promise<DocumentVersion> {
+    return this.db.transaction(async (tx) => {
+      const [document] = await tx
+        .select()
+        .from(documents)
+        .where(
+          and(
+            eq(documents.workspaceId, workspaceId),
+            eq(documents.id, documentId),
+            eq(documents.status, 'active'),
+          ),
+        )
+        .for('update')
+        .limit(1);
+
+      if (!document) {
+        throw new Error('Document not found');
+      }
+
+      const [version] = await tx
+        .select()
+        .from(documentVersions)
+        .where(
+          and(
+            eq(documentVersions.documentId, documentId),
+            eq(documentVersions.id, versionId),
+          ),
+        )
+        .for('update')
+        .limit(1);
+
+      if (!version) {
+        throw new Error('Version not found');
+      }
+
+      if (version.status !== 'ready_for_review') {
+        throw new Error('VERSION_NOT_READY_FOR_REVIEW');
+      }
+
+      const [chunkCount] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(documentChunks)
+        .where(eq(documentChunks.documentVersionId, versionId));
+
+      if (!chunkCount || chunkCount.count === 0) {
+        throw new Error('VERSION_HAS_NO_CHUNKS');
+      }
+
+      await tx
+        .update(documentVersions)
+        .set({ status: 'archived' })
+        .where(
+          and(
+            eq(documentVersions.documentId, documentId),
+            eq(documentVersions.status, 'published'),
+          ),
+        );
+
+      const [published] = await tx
+        .update(documentVersions)
+        .set({
+          status: 'published',
+          publishedAt: new Date(),
+        })
+        .where(eq(documentVersions.id, versionId))
+        .returning();
+
+      if (!published) {
+        throw new Error('Version publish update returned no row');
+      }
+
+      await tx
+        .update(documents)
+        .set({ currentPublishedVersionId: versionId })
+        .where(eq(documents.id, documentId));
+
+      return published;
+    });
+  }
+
+  async listChunks(
+    documentId: string,
+    versionId: string,
+  ): Promise<Array<typeof documentChunks.$inferSelect>> {
+    return this.db
+      .select()
+      .from(documentChunks)
+      .where(
+        and(
+          eq(documentChunks.documentId, documentId),
+          eq(documentChunks.documentVersionId, versionId),
+        ),
+      )
+      .orderBy(documentChunks.chunkIndex);
   }
 
   private async findVersionById(

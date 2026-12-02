@@ -28,6 +28,8 @@ export default defineConfig({
       MAX_UPLOAD_BYTES: String(20 * 1024 * 1024),
       EMBEDDING_PROVIDER: 'local',
       EMBEDDING_DIMENSIONS: '1536',
+      RETRIEVAL_TOP_K: '6',
+      RETRIEVAL_MIN_SCORE: '0.2',
       REDIS_DB: String(testRedisDb),
       SWAGGER_ENABLED: 'true',
       CORS_ORIGINS: 'https://allowed.example',

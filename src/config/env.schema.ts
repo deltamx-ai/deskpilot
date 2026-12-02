@@ -95,6 +95,9 @@ export const envSchema = z
       .max(3072)
       .default(1536),
     EMBEDDING_BATCH_SIZE: z.coerce.number().int().min(1).max(256).default(32),
+
+    RETRIEVAL_TOP_K: z.coerce.number().int().min(1).max(50).default(6),
+    RETRIEVAL_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.2),
     INVITATION_URL_BASE: z
       .string()
       .url()

@@ -15,6 +15,9 @@ import { knowledgeBases } from './../src/database/schema/knowledge-bases.schema.
 import { workspaces } from './../src/database/schema/workspaces.schema.js';
 import { users } from './../src/database/schema/users.schema.js';
 import { IngestionModule } from './../src/ingestion/ingestion.module.js';
+import { DocumentsRepository } from './../src/documents/documents.repository.js';
+import { RetrievalModule } from './../src/retrieval/retrieval.module.js';
+import { RetrievalService } from './../src/retrieval/retrieval.service.js';
 import { IngestionService } from './../src/ingestion/ingestion.service.js';
 import { StorageService } from './../src/infrastructure/storage/storage.service.js';
 
@@ -23,7 +26,10 @@ describe('Document ingestion worker (e2e)', () => {
   let db: Database;
   let storage: StorageService;
   let ingestion: IngestionService;
+  let documentsRepository: DocumentsRepository;
+  let retrieval: RetrievalService;
   let workspaceId: string;
+  let knowledgeBaseId: string;
   let userId: string;
   let storageKey: string;
   let versionId: string;
@@ -31,13 +37,15 @@ describe('Document ingestion worker (e2e)', () => {
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule, IngestionModule],
+      imports: [AppModule, IngestionModule, RetrievalModule],
     }).compile();
     app = moduleFixture.createNestApplication({ bodyParser: false });
     await app.init();
     db = app.get<Database>(DRIZZLE);
     storage = app.get(StorageService);
     ingestion = app.get(IngestionService);
+    documentsRepository = app.get(DocumentsRepository);
+    retrieval = app.get(RetrievalService);
 
     const email = `ingestion-${randomUUID()}@example.com`;
     const [user] = await db
@@ -65,6 +73,7 @@ describe('Document ingestion worker (e2e)', () => {
         createdBy: userId,
       })
       .returning();
+    knowledgeBaseId = knowledgeBase!.id;
     const documentId = randomUUID();
     const [document] = await db
       .insert(documents)
@@ -173,5 +182,32 @@ describe('Document ingestion worker (e2e)', () => {
       .from(documentChunks)
       .where(eq(documentChunks.documentVersionId, versionId));
     expect(chunks.length).toBe(1);
+  });
+
+  it('retrieves only the current published version', async () => {
+    const [document] = await db
+      .select({ id: documents.id })
+      .from(documents)
+      .where(eq(documents.workspaceId, workspaceId));
+
+    const published = await documentsRepository.publishVersion(
+      workspaceId,
+      document!.id,
+      versionId,
+    );
+    expect(published.status).toBe('published');
+
+    const results = await retrieval.retrieve({
+      workspaceId,
+      knowledgeBaseId,
+      query: 'Enterprise refunds',
+    });
+
+    expect(results.length).toBeGreaterThan(0);
+    expect(results[0]).toMatchObject({
+      documentId: document!.id,
+      documentVersionId: versionId,
+    });
+    expect(results[0]!.content).toContain('Enterprise refunds');
   });
 });
