@@ -30,6 +30,8 @@ describe('validateEnv', () => {
     expect(env.REFRESH_COOKIE_SECURE).toBeUndefined();
     expect(env.REFRESH_COOKIE_SAME_SITE).toBe('lax');
     expect(env.INVITATION_URL_BASE).toBe('http://localhost:3000/invite');
+    expect(env.STORAGE_ROOT).toBe('var/storage');
+    expect(env.MAX_UPLOAD_BYTES).toBe(20 * 1024 * 1024);
     expect(env.SWAGGER_ENABLED).toBe(false);
     expect(env.CORS_ORIGINS).toBe('');
     expect(env.TRUST_PROXY).toBe(false);

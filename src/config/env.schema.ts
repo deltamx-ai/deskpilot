@@ -75,6 +75,14 @@ export const envSchema = z
       .transform((value) => (value === '' ? undefined : value)),
 
     INVITATION_TOKEN_PEPPER: z.string().min(32),
+
+    STORAGE_ROOT: z.string().min(1).default('var/storage'),
+    MAX_UPLOAD_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1_024)
+      .max(100 * 1024 * 1024)
+      .default(20 * 1024 * 1024),
     INVITATION_URL_BASE: z
       .string()
       .url()

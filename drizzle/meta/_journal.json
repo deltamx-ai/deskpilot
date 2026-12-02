@@ -43,6 +43,13 @@
       "when": 1796224018958,
       "tag": "0005_create_workspace_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796224311730,
+      "tag": "0006_create_knowledge_bases_documents",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,19 @@ import {
   invitationStatus,
   workspaceInvitations,
 } from './invitations.schema.js';
+import {
+  knowledgeBaseStatus,
+  knowledgeBases,
+} from './knowledge-bases.schema.js';
+import {
+  documentStatus,
+  documents,
+  documentVersionStatus,
+  documentVersions,
+  ingestionRunStage,
+  ingestionRuns,
+  ingestionRunStatus,
+} from './documents.schema.js';
 import { refreshSessions } from './refresh-sessions.schema.js';
 import { users, userStatus } from './users.schema.js';
 import {
@@ -22,6 +35,10 @@ export const schema = {
   workspaces,
   workspaceMembers,
   workspaceInvitations,
+  knowledgeBases,
+  documents,
+  documentVersions,
+  ingestionRuns,
 };
 
 export {
@@ -30,11 +47,20 @@ export {
   refreshSessions,
   workspaces,
   workspaceStatus,
-  workspaceInvitations,
-  invitationStatus,
   workspaceMembers,
   workspaceRole,
   workspaceMemberStatus,
+  workspaceInvitations,
+  invitationStatus,
+  knowledgeBases,
+  knowledgeBaseStatus,
+  documents,
+  documentStatus,
+  documentVersions,
+  documentVersionStatus,
+  ingestionRuns,
+  ingestionRunStatus,
+  ingestionRunStage,
 };
 
 export type { NewUser, User } from './users.schema.js';
@@ -46,6 +72,18 @@ export type {
   NewWorkspaceInvitation,
   WorkspaceInvitation,
 } from './invitations.schema.js';
+export type {
+  KnowledgeBase,
+  NewKnowledgeBase,
+} from './knowledge-bases.schema.js';
+export type {
+  Document,
+  DocumentVersion,
+  IngestionRun,
+  NewDocument,
+  NewDocumentVersion,
+  NewIngestionRun,
+} from './documents.schema.js';
 export type {
   NewWorkspace,
   NewWorkspaceMember,

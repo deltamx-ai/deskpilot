@@ -7,6 +7,8 @@ import { AppService } from './app.service.js';
 import { AppConfigModule } from './config/config.module.js';
 import { CommonModule } from './common/common.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import { DocumentsModule } from './documents/documents.module.js';
+import { KnowledgeBasesModule } from './knowledge-bases/knowledge-bases.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
 import { MembershipsModule } from './memberships/memberships.module.js';
@@ -38,6 +40,8 @@ import { RedisModule } from './infrastructure/redis/redis.module.js';
     WorkspacesModule,
     MembershipsModule,
     InvitationsModule,
+    KnowledgeBasesModule,
+    DocumentsModule,
   ],
   controllers: [AppController],
   providers: [AppService, ThrottlerGuard],
