@@ -4,6 +4,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -44,6 +45,10 @@ export const knowledgeBases = pgTable(
   },
   (table) => [
     index('knowledge_bases_workspace_idx').on(table.workspaceId, table.status),
+    uniqueIndex('knowledge_bases_workspace_id_unique').on(
+      table.workspaceId,
+      table.id,
+    ),
   ],
 );
 

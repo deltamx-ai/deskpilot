@@ -62,6 +62,8 @@ export class InvitationsService {
       throw new ConflictException('InvitationAlreadyMember');
     }
 
+    await this.repository.expireStalePending(workspaceId, email);
+
     if (await this.repository.findPendingByEmail(workspaceId, email)) {
       throw new ConflictException('InvitationAlreadyPending');
     }

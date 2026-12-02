@@ -71,6 +71,34 @@
       "when": 1796225535725,
       "tag": "0009_create_feedback_usage_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796253636135,
+      "tag": "0010_invitation_pending_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796253686869,
+      "tag": "0011_composite_tenant_constraints",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796253819445,
+      "tag": "0012_document_chunks_hnsw",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796400000000,
+      "tag": "0013_guard_current_published_version",
+      "breakpoints": true
     }
   ]
 }

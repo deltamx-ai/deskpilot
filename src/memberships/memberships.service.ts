@@ -4,7 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LastWorkspaceOwnerError } from './memberships.errors.js';
+import {
+  InsufficientWorkspaceRoleError,
+  LastWorkspaceOwnerError,
+} from './memberships.errors.js';
 import { MembershipsRepository } from './memberships.repository.js';
 import type {
   MembershipView,
@@ -46,6 +49,7 @@ export class MembershipsService {
       const updated = await this.repository.update(
         workspaceId,
         membershipId,
+        userId,
         dto as UpdateMembershipInput,
       );
       await this.audit.record({
@@ -63,6 +67,10 @@ export class MembershipsService {
     } catch (error) {
       if (error instanceof LastWorkspaceOwnerError) {
         throw new ConflictException('LAST_OWNER_REQUIRED');
+      }
+
+      if (error instanceof InsufficientWorkspaceRoleError) {
+        throw new ForbiddenException('Insufficient workspace role');
       }
 
       throw error;
@@ -89,7 +97,7 @@ export class MembershipsService {
     }
 
     try {
-      await this.repository.remove(workspaceId, membershipId);
+      await this.repository.remove(workspaceId, membershipId, userId);
       await this.audit.record({
         workspaceId,
         actorUserId: userId,
@@ -102,6 +110,10 @@ export class MembershipsService {
         throw new ConflictException('LAST_OWNER_REQUIRED');
       }
 
+      if (error instanceof InsufficientWorkspaceRoleError) {
+        throw new ForbiddenException('Insufficient workspace role');
+      }
+
       throw error;
     }
   }
@@ -110,10 +122,14 @@ export class MembershipsService {
     const actor = await this.workspacesService.get(workspaceId, userId);
 
     try {
-      await this.repository.remove(workspaceId, actor.membership.id);
+      await this.repository.remove(workspaceId, actor.membership.id, userId);
     } catch (error) {
       if (error instanceof LastWorkspaceOwnerError) {
         throw new ConflictException('LAST_OWNER_REQUIRED');
+      }
+
+      if (error instanceof InsufficientWorkspaceRoleError) {
+        throw new ForbiddenException('Insufficient workspace role');
       }
 
       throw error;

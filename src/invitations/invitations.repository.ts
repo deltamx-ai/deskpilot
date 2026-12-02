@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, lte } from 'drizzle-orm';
 import { DRIZZLE } from '../database/database.constants.js';
 import type { Database } from '../database/database.types.js';
 import { workspaceInvitations } from '../database/schema/invitations.schema.js';
@@ -12,6 +12,7 @@ import {
 import type { UserView } from '../users/users.types.js';
 import {
   InvitationAlreadyMemberError,
+  InvitationAlreadyPendingError,
   InvitationEmailMismatchError,
   InvitationExpiredError,
   InvitationNotFoundError,
@@ -27,24 +28,32 @@ export class InvitationsRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   async create(input: CreateInvitationInput): Promise<WorkspaceInvitation> {
-    const [invitation] = await this.db
-      .insert(workspaceInvitations)
-      .values({
-        workspaceId: input.workspaceId,
-        email: input.email,
-        role: input.role,
-        tokenHash: input.tokenHash,
-        invitedBy: input.invitedBy,
-        expiresAt: input.expiresAt,
-        status: 'pending',
-      })
-      .returning();
+    try {
+      const [invitation] = await this.db
+        .insert(workspaceInvitations)
+        .values({
+          workspaceId: input.workspaceId,
+          email: input.email,
+          role: input.role,
+          tokenHash: input.tokenHash,
+          invitedBy: input.invitedBy,
+          expiresAt: input.expiresAt,
+          status: 'pending',
+        })
+        .returning();
 
-    if (!invitation) {
-      throw new Error('Invitation insert returned no row');
+      if (!invitation) {
+        throw new Error('Invitation insert returned no row');
+      }
+
+      return invitation;
+    } catch (error) {
+      const record = error as { code?: string; cause?: { code?: string } };
+      if ((record.code ?? record.cause?.code) === '23505') {
+        throw new InvitationAlreadyPendingError();
+      }
+      throw error;
     }
-
-    return invitation;
   }
 
   async listForWorkspace(workspaceId: string): Promise<WorkspaceInvitation[]> {
@@ -71,6 +80,20 @@ export class InvitationsRepository {
       .limit(1);
 
     return invitation ?? null;
+  }
+
+  async expireStalePending(workspaceId: string, email: string): Promise<void> {
+    await this.db
+      .update(workspaceInvitations)
+      .set({ status: 'expired' })
+      .where(
+        and(
+          eq(workspaceInvitations.workspaceId, workspaceId),
+          eq(workspaceInvitations.email, email),
+          eq(workspaceInvitations.status, 'pending'),
+          lte(workspaceInvitations.expiresAt, new Date()),
+        ),
+      );
   }
 
   async findPendingByEmail(

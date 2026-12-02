@@ -1,4 +1,5 @@
 import {
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -52,6 +53,25 @@ export const documentChunks = pgTable(
     ),
     index('document_chunks_workspace_idx').on(table.workspaceId),
     index('document_chunks_version_idx').on(table.documentVersionId),
+    index('document_chunks_embedding_hnsw').using(
+      'hnsw',
+      table.embedding.op('vector_cosine_ops'),
+    ),
+    foreignKey({
+      name: 'document_chunks_workspace_kb_fk',
+      columns: [table.workspaceId, table.knowledgeBaseId],
+      foreignColumns: [knowledgeBases.workspaceId, knowledgeBases.id],
+    }),
+    foreignKey({
+      name: 'document_chunks_workspace_document_fk',
+      columns: [table.workspaceId, table.documentId],
+      foreignColumns: [documents.workspaceId, documents.id],
+    }),
+    foreignKey({
+      name: 'document_chunks_document_version_fk',
+      columns: [table.documentId, table.documentVersionId],
+      foreignColumns: [documentVersions.documentId, documentVersions.id],
+    }),
   ],
 );
 

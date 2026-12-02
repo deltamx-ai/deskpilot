@@ -1,4 +1,5 @@
 import {
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -90,6 +91,15 @@ export const documents = pgTable(
       table.status,
     ),
     index('documents_workspace_idx').on(table.workspaceId),
+    uniqueIndex('documents_workspace_id_unique').on(
+      table.workspaceId,
+      table.id,
+    ),
+    foreignKey({
+      name: 'documents_workspace_kb_fk',
+      columns: [table.workspaceId, table.knowledgeBaseId],
+      foreignColumns: [knowledgeBases.workspaceId, knowledgeBases.id],
+    }),
   ],
 );
 
@@ -134,6 +144,10 @@ export const documentVersions = pgTable(
       table.versionNumber,
     ),
     index('document_versions_document_idx').on(table.documentId),
+    uniqueIndex('document_versions_document_id_unique').on(
+      table.documentId,
+      table.id,
+    ),
     index('document_versions_status_idx').on(table.status),
   ],
 );
@@ -175,6 +189,16 @@ export const ingestionRuns = pgTable(
   (table) => [
     index('ingestion_runs_workspace_idx').on(table.workspaceId, table.status),
     index('ingestion_runs_version_idx').on(table.documentVersionId),
+    foreignKey({
+      name: 'ingestion_runs_workspace_document_fk',
+      columns: [table.workspaceId, table.documentId],
+      foreignColumns: [documents.workspaceId, documents.id],
+    }),
+    foreignKey({
+      name: 'ingestion_runs_document_version_fk',
+      columns: [table.documentId, table.documentVersionId],
+      foreignColumns: [documentVersions.documentId, documentVersions.id],
+    }),
   ],
 );
 

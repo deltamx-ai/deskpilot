@@ -54,6 +54,9 @@ export const workspaceInvitations = pgTable(
     index('workspace_invitations_workspace_idx').on(table.workspaceId),
     index('workspace_invitations_email_idx').on(table.email),
     index('workspace_invitations_status_idx').on(table.status),
+    uniqueIndex('workspace_invitations_pending_email_unique')
+      .on(table.workspaceId, table.email)
+      .where(sql`${table.status} = 'pending'`),
     check(
       'workspace_invitations_email_normalized_check',
       sql`${table.email} = lower(btrim(${table.email}))`,

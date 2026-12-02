@@ -1,4 +1,5 @@
 import {
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -58,6 +59,11 @@ export const conversations = pgTable(
       table.createdBy,
     ),
     index('conversations_kb_idx').on(table.knowledgeBaseId),
+    foreignKey({
+      name: 'conversations_workspace_kb_fk',
+      columns: [table.workspaceId, table.knowledgeBaseId],
+      foreignColumns: [knowledgeBases.workspaceId, knowledgeBases.id],
+    }),
   ],
 );
 

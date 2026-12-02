@@ -4,3 +4,10 @@ export class LastWorkspaceOwnerError extends Error {
     this.name = 'LastWorkspaceOwnerError';
   }
 }
+
+export class InsufficientWorkspaceRoleError extends Error {
+  constructor() {
+    super('Insufficient workspace role');
+    this.name = 'InsufficientWorkspaceRoleError';
+  }
+}

@@ -278,4 +278,13 @@ describe('Workspace invitations (e2e)', () => {
       ]),
     );
   });
+
+  it('allows re-inviting an email after the old pending invite expires', async () => {
+    const replacement = await createInvitation(outsider.email, 'MEMBER');
+
+    expect(replacement.response.body.invitation).toMatchObject({
+      targetEmail: outsider.email,
+      status: 'PENDING',
+    });
+  });
 });
