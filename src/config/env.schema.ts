@@ -83,6 +83,18 @@ export const envSchema = z
       .min(1_024)
       .max(100 * 1024 * 1024)
       .default(20 * 1024 * 1024),
+
+    EMBEDDING_PROVIDER: z.enum(['openai', 'local']).default('openai'),
+    OPENAI_API_KEY: z.string().min(1).optional(),
+    OPENAI_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
+    EMBEDDING_MODEL: z.string().min(1).default('text-embedding-3-small'),
+    EMBEDDING_DIMENSIONS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(3072)
+      .default(1536),
+    EMBEDDING_BATCH_SIZE: z.coerce.number().int().min(1).max(256).default(32),
     INVITATION_URL_BASE: z
       .string()
       .url()

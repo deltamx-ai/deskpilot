@@ -5,6 +5,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
@@ -14,6 +15,7 @@ import { StorageService } from '../infrastructure/storage/storage.service.js';
 import type { WorkspaceMember } from '../database/schema/workspaces.schema.js';
 import { WorkspacesService } from '../workspaces/workspaces.service.js';
 import { DocumentsRepository } from './documents.repository.js';
+import { IngestionQueueService } from '../infrastructure/queue/ingestion-queue.service.js';
 import type { DocumentDetail, UploadResult } from './documents.types.js';
 import type { UploadDocumentDto } from './dto/upload-document.dto.js';
 
@@ -29,10 +31,12 @@ interface ValidatedFile {
 
 @Injectable()
 export class DocumentsService {
+  private readonly logger = new Logger(DocumentsService.name);
   private readonly maxUploadBytes: number;
 
   constructor(
     private readonly repository: DocumentsRepository,
+    private readonly ingestionQueue: IngestionQueueService,
     private readonly workspacesService: WorkspacesService,
     private readonly knowledgeBasesService: KnowledgeBasesService,
     private readonly storage: StorageService,
@@ -75,7 +79,7 @@ export class DocumentsService {
     await this.storage.save(storageKey, validated.buffer);
 
     try {
-      return await this.repository.createDocument({
+      const result = await this.repository.createDocument({
         documentId,
         versionId,
         ingestionRunId,
@@ -90,6 +94,23 @@ export class DocumentsService {
         sizeBytes: validated.sizeBytes,
         createdBy: userId,
       });
+
+      await this.ingestionQueue
+        .enqueue({
+          runId: result.ingestionRun.id,
+          workspaceId,
+          documentId: result.document.id,
+          documentVersionId: result.version.id,
+        })
+        .catch((error: unknown) => {
+          this.logger.error(
+            `Failed to enqueue ingestion run ${result.ingestionRun.id}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+
+      return result;
     } catch (error) {
       await this.storage.delete(storageKey);
       throw error;
@@ -141,7 +162,7 @@ export class DocumentsService {
     await this.storage.save(storageKey, validated.buffer);
 
     try {
-      return await this.repository.createVersion({
+      const result = await this.repository.createVersion({
         documentId,
         versionId,
         ingestionRunId,
@@ -154,6 +175,23 @@ export class DocumentsService {
         sizeBytes: validated.sizeBytes,
         createdBy: userId,
       });
+
+      await this.ingestionQueue
+        .enqueue({
+          runId: result.ingestionRun.id,
+          workspaceId,
+          documentId: result.document.id,
+          documentVersionId: result.version.id,
+        })
+        .catch((error: unknown) => {
+          this.logger.error(
+            `Failed to enqueue ingestion run ${result.ingestionRun.id}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+
+      return result;
     } catch (error) {
       await this.storage.delete(storageKey);
       throw error;

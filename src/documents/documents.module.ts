@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../database/database.module.js';
 import { StorageModule } from '../infrastructure/storage/storage.module.js';
+import { QueueModule } from '../infrastructure/queue/queue.module.js';
 import { KnowledgeBasesModule } from '../knowledge-bases/knowledge-bases.module.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { DocumentsController } from './documents.controller.js';
@@ -13,6 +14,7 @@ import { DocumentsService } from './documents.service.js';
     WorkspacesModule,
     KnowledgeBasesModule,
     StorageModule,
+    QueueModule,
   ],
   controllers: [DocumentsController],
   providers: [DocumentsRepository, DocumentsService],

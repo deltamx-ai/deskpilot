@@ -199,6 +199,12 @@ test/                        # E2E 测试
 | `INVITATION_URL_BASE`         | 否     | 邀请链接 base，默认 `http://localhost:3000/invite`        |
 | `STORAGE_ROOT`                | 否     | 私有文件存储根目录，默认 `var/storage`                    |
 | `MAX_UPLOAD_BYTES`            | 否     | 单文件上限，默认 20 MiB                                   |
+| `EMBEDDING_PROVIDER`          | 否     | `openai` / `local`，默认 `openai`                         |
+| `OPENAI_API_KEY`              | 条件   | `EMBEDDING_PROVIDER=openai` 时必填                        |
+| `OPENAI_BASE_URL`             | 否     | 默认 `https://api.openai.com/v1`                          |
+| `EMBEDDING_MODEL`             | 否     | 默认 `text-embedding-3-small`                             |
+| `EMBEDDING_DIMENSIONS`        | 否     | 默认 `1536`，必须与 pgvector 列一致                       |
+| `EMBEDDING_BATCH_SIZE`        | 否     | 默认 `32`                                                 |
 
 缺少必填变量时，ConfigModule 会在启动阶段失败并打印字段名，而不是等到第一次访问数据库才报错。
 
@@ -232,6 +238,7 @@ docker compose exec postgres psql -U deskpilot -d deskpilot_dev \
 - [Workspace 领域模型](doc/domain/workspace.md)
 - [Invitation 领域模型](doc/domain/invitation.md)
 - [Knowledge Base 与 Document](doc/domain/document.md)
+- [Ingestion Pipeline](doc/domain/ingestion.md)
 - [部署基线](doc/deployment.md)
 - [修复计划执行记录](doc/plan/2026-12-02-fix-plan-execution.md)
 - [审查报告](doc/review/2026-11-29-project-review.md)
@@ -261,6 +268,7 @@ pnpm test:e2e
 - Membership API：成员列表、角色/状态调整、移除、离开；最后一个 active Owner 受保护。
 - Invitation API：创建、列表、接受、撤销；Token Hash、一次性 URL、过期与重放保护。
 - Knowledge Base/Document API：KB CRUD/归档、PDF/Markdown 上传、版本、Ingestion Run、文档归档。
+- Ingestion Worker：Markdown/PDF 解析、结构切块、Embedding、Chunk/Vector 持久化与失败状态。
 - 注册/登录/me、Argon2id 哈希、重复邮箱、错误密码、无/无效/过期 Token、禁用用户。
 - Refresh Cookie 轮换、旧 Token 重放撤销 family、logout 撤销会话。
 
@@ -287,5 +295,5 @@ pnpm test:e2e
 - [x] E2：Refresh Session、Refresh Cookie 轮换、logout
 - [x] E2：Membership 管理（列表、角色/状态、移除、离开、最后一个 Owner 保护）
 - [x] E2：Invitation 创建、接受、撤销、过期和重放保护
-- [x] E3：Knowledge Base + Document Management（上传/版本/Ingestion Run；解析与 Embedding 待 E4）
-- [ ] E4：Parser + Chunker + Embedding + Worker
+- [x] E3：Knowledge Base + Document Management（上传/版本/Ingestion Run）
+- [x] E4：Parser + Chunker + Embedding + Worker（Markdown/PDF、1536 维向量、幂等 Job）

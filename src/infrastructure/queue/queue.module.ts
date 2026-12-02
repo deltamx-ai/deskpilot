@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { QUEUE_NAMES } from './queue.constants.js';
 import { QueueService } from './queue.service.js';
+import { IngestionQueueService } from './ingestion-queue.service.js';
 
 /**
  * Producer-side queue wiring. Consumers live in QueueWorkerModule and are
@@ -27,8 +28,9 @@ import { QueueService } from './queue.service.js';
       },
     }),
     BullModule.registerQueue({ name: QUEUE_NAMES.TEST }),
+    BullModule.registerQueue({ name: QUEUE_NAMES.INGESTION }),
   ],
-  providers: [QueueService],
-  exports: [QueueService, BullModule],
+  providers: [QueueService, IngestionQueueService],
+  exports: [QueueService, IngestionQueueService, BullModule],
 })
 export class QueueModule {}

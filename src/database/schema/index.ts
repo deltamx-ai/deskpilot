@@ -15,6 +15,7 @@ import {
   ingestionRuns,
   ingestionRunStatus,
 } from './documents.schema.js';
+import { documentChunks } from './chunks.schema.js';
 import { refreshSessions } from './refresh-sessions.schema.js';
 import { users, userStatus } from './users.schema.js';
 import {
@@ -39,6 +40,7 @@ export const schema = {
   documents,
   documentVersions,
   ingestionRuns,
+  documentChunks,
 };
 
 export {
@@ -60,6 +62,7 @@ export {
   documentVersionStatus,
   ingestionRuns,
   ingestionRunStatus,
+  documentChunks,
   ingestionRunStage,
 };
 
@@ -84,6 +87,7 @@ export type {
   NewDocumentVersion,
   NewIngestionRun,
 } from './documents.schema.js';
+export type { NewDocumentChunk } from './chunks.schema.js';
 export type {
   NewWorkspace,
   NewWorkspaceMember,

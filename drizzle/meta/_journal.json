@@ -50,6 +50,13 @@
       "when": 1796224311730,
       "tag": "0006_create_knowledge_bases_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796224732657,
+      "tag": "0007_create_document_chunks",
+      "breakpoints": true
     }
   ]
 }
