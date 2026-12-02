@@ -13,7 +13,9 @@
 - 有效期由 `expiresInHours` 控制，服务端限制 1–168 小时。
 - 接受邀请与创建 Membership 在同一事务内完成；重复接受返回 409。
 - 过期邀请标记为 `EXPIRED`，撤销邀请标记为 `REVOKED`；只有 `PENDING` 可撤销。
-- 已是成员或存在同邮箱 PENDING 邀请时，创建返回 409。
+- 创建前会先把同 Workspace + Email 的过期 PENDING 置为 EXPIRED。
+- 已是成员或存在同邮箱有效 PENDING 邀请时，创建返回 409。
+- partial unique index 防止并发创建重复 PENDING 邀请。
 
 ## API
 

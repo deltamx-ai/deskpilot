@@ -34,6 +34,7 @@
 - `pgvector` cosine distance 排序。
 - 强制过滤 workspace、knowledge base、active document、当前发布版本。
 - 默认 Top-K 6、最低相似度 0.2，可用 `RETRIEVAL_TOP_K` / `RETRIEVAL_MIN_SCORE` 调整。
+- `document_chunks.embedding` 使用 HNSW cosine 索引（migration 0012）。
 - 返回 chunk、document/version、page、heading path 和 score；不返回向量。
 
 ## 测试

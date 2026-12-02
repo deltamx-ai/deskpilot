@@ -259,6 +259,7 @@ docker compose exec postgres psql -U deskpilot -d deskpilot_dev \
 - [Conversation、RAG 与 Feedback](doc/domain/chat.md)
 - [部署基线](doc/deployment.md)
 - [API V1 实施记录](doc/plan/2026-12-02-api-v1-execution.md)
+- [Review 整改记录](doc/plan/2026-12-03-review-remediation.md)
 - [修复计划执行记录](doc/plan/2026-12-02-fix-plan-execution.md)
 - [审查报告](doc/review/2026-11-29-project-review.md)
 
@@ -322,3 +323,4 @@ pnpm test:e2e
 - [x] E6：Conversation / RAG / Source 校验 / Idempotency
 - [x] E7：Feedback / Usage / Audit
 - [x] E8/E9：OpenAPI 契约检查、CI 容器构建、Worker/存储/Secret 部署基线
+- [x] Review 加固：Invitation 并发、Actor 锁、复合租户 FK、HNSW、current version 触发器

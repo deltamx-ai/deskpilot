@@ -74,6 +74,8 @@ User 1 --- N WorkspaceMember N --- 1 Workspace
 - PATCH Workspace 只允许 `OWNER` / `ADMIN`；其他有效成员返回 403。
 - `listForUser` 只返回当前用户有效成员的 Workspace。
 - 后续 Membership/Invitation/Knowledge Base/Document 查询必须继续带 workspace 过滤。
+- Membership 管理命令在事务内锁定 Actor，复核 active Owner/Admin 后再写目标成员。
+- E3 关联表使用复合外键/唯一键防止跨 Workspace 错配。
 
 ## 6. HTTP API
 
