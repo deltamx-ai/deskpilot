@@ -9,6 +9,11 @@ export interface CreateOrganizationInput {
   ownerUserId: string;
 }
 
+export interface UpdateOrganizationInput {
+  name?: string;
+  slug?: string;
+}
+
 export interface OrganizationAccess {
   organization: Organization;
   membership: OrganizationMember;

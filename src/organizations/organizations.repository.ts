@@ -14,6 +14,7 @@ import { OrganizationSlugAlreadyInUseError } from './organizations.errors.js';
 import type {
   CreateOrganizationInput,
   OrganizationAccess,
+  UpdateOrganizationInput,
 } from './organizations.types.js';
 import {
   normalizeOrganizationName,
@@ -74,6 +75,41 @@ export class OrganizationsRepository {
 
         return { organization, membership };
       });
+    } catch (error) {
+      if (getPostgresErrorCode(error) === '23505') {
+        throw new OrganizationSlugAlreadyInUseError();
+      }
+
+      throw error;
+    }
+  }
+
+  async updateById(
+    id: string,
+    input: UpdateOrganizationInput,
+  ): Promise<Organization | null> {
+    const changes: UpdateOrganizationInput = {};
+
+    if (input.name !== undefined) {
+      changes.name = normalizeOrganizationName(input.name);
+    }
+
+    if (input.slug !== undefined) {
+      changes.slug = normalizeOrganizationSlug(input.slug);
+    }
+
+    if (Object.keys(changes).length === 0) {
+      return this.findById(id);
+    }
+
+    try {
+      const [organization] = await this.db
+        .update(organizations)
+        .set(changes)
+        .where(eq(organizations.id, id))
+        .returning();
+
+      return organization ?? null;
     } catch (error) {
       if (getPostgresErrorCode(error) === '23505') {
         throw new OrganizationSlugAlreadyInUseError();

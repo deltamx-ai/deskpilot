@@ -1,8 +1,8 @@
 # E2.2 Organization 领域模型
 
 - **日期**：2026-12-02
-- **阶段**：E2.2 Challenge 1（Organization / OrganizationMember 数据基础）
-- **状态**：Schema、Migration、Repository、集成测试已完成；HTTP API 尚未实现
+- **阶段**：E2.2 Challenge 1–2（Organization / OrganizationMember 数据基础 + HTTP API）
+- **状态**：Schema、Migration、Repository、Service、HTTP API 与 E2E 已完成
 - **输入**：[E2.2 之后完整开发路线图](../plan/DeskPilot-E2.2之後完整開發路線圖.md)
 
 ## 1. 领域边界
@@ -99,7 +99,7 @@ Repository 提供两种访问方式：
 - `findByIdForUser(organizationId, userId)`。
 - `listForUser(userId)`。
 
-`OrganizationSlugAlreadyInUseError` 用于把数据库 `23505` 唯一冲突映射为领域错误；HTTP 409 映射在后续 Service/Controller 中完成。
+`OrganizationSlugAlreadyInUseError` 用于把数据库 `23505` 唯一冲突映射为领域错误；`OrganizationsService` 将其映射为 HTTP 409。`updateById` 只修改传入的 name/slug。
 
 ## 7. 测试覆盖
 
@@ -111,6 +111,16 @@ Repository 提供两种访问方式：
 - `(organization_id, user_id)` 唯一约束。
 - Owner 用户不存在时外键失败，并回滚 Organization 插入。
 
+[Organization API E2E](../../test/organizations.e2e-spec.ts) 覆盖：
+
+- 未认证请求 401。
+- Owner 创建 Organization，自动成为 Owner。
+- 列表只包含当前用户的 Organizations。
+- 非成员读取/修改返回 404，不泄露资源存在性。
+- Owner 可 PATCH；Member 可读但 PATCH 返回 403；Admin 可 PATCH。
+- 重复 slug 返回 409。
+- 非法 UUID 和非法 create payload 返回 400。
+
 测试数据库由 `test/global-setup.ts` 使用独立 `deskpilot_test` 和 migration 创建，不触碰开发库。
 
 ## 8. 本阶段回答的设计问题
@@ -121,13 +131,23 @@ Repository 提供两种访问方式：
 4. **为什么建立 Organization 需要 Transaction？** Organization 与 Owner Membership 必须同时成功；否则会产生无主租户。
 5. **如何阻止未加入 Organization 的 User 读取数据？** Repository 使用带 `userId` + active membership + active organization 的查询，Service/Guard 在资源访问前执行；不能只信 URL 的 organizationId。
 
-## 9. 下一步
+## 9. HTTP API
 
-本轮不实现 HTTP API。下一步 E2.2 Challenge 2 将在 Service/Controller 层实现：
+已完成：
 
-- `POST /api/v1/organizations`：调用 `createWithOwner`。
-- `GET /api/v1/organizations`：调用 `listForUser`。
-- `GET /api/v1/organizations/:organizationId`：调用 `findByIdForUser`。
-- `PATCH /api/v1/organizations/:organizationId`：校验 owner/admin。
+| Method | Endpoint                                | 授权                   | 行为                                  |
+| ------ | --------------------------------------- | ---------------------- | ------------------------------------- |
+| POST   | `/api/v1/organizations`                 | Bearer                 | 建立 Organization，当前用户成为 Owner |
+| GET    | `/api/v1/organizations`                 | Bearer                 | 列出当前用户的 Organizations 与角色   |
+| GET    | `/api/v1/organizations/:organizationId` | Bearer + active member | 非成员返回 404                        |
+| PATCH  | `/api/v1/organizations/:organizationId` | Bearer + Owner/Admin   | Member 返回 403；可修改 name/slug     |
 
-同时补充 DTO、Swagger、409/403/404 映射和跨企业 E2E 测试。
+Service 使用 `findByIdForUser` 做租户边界查询；HTTP 层将 slug 唯一冲突映射为 409，非成员映射为 404。
+
+## 10. 下一步
+
+E2.2 已完成最小 Organization 闭环。下一步 E2.3 建立 Workspace：
+
+- Workspace 属于 Organization。
+- `(organization_id, slug)` 唯一。
+- Organization 的 active member 可存取；Owner/Admin 可建立/修改。
