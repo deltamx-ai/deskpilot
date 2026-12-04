@@ -19,9 +19,11 @@ DocumentVersion (QUEUED)
 ## Parser
 
 - Markdown：按 heading 建立 `headingPath`，正文按段落/句子聚合。
-- PDF：使用 `pdfjs-dist` 按页提取文本，保留 `pageStart`/`pageEnd`。
+- PDF：使用 `pdfjs-dist` 按页提取文本，尽量保留行分隔，保留 `pageStart`/`pageEnd`。
 - 不支持 OCR；扫描 PDF 无文本时会产生零 Chunk 并失败。
-- 单 Chunk 上限 600 tokens，按字符数/4 近似计数。
+- 单 Chunk 上限 600 tokens；CJK 字符按接近 1 token 保守估算，Latin 按约 4 字符/token。
+- 长段落/无标点 CJK 使用硬切兜底，不静默丢内容；chunk 之间加入最多 80 token 的 overlap。
+- 回归测试验证中文长文所有非空白字符都出现在至少一个 chunk 中。
 
 ## Embedding
 
@@ -33,6 +35,7 @@ DocumentVersion (QUEUED)
 ## Worker 与幂等
 
 - API 上传后创建 `ingestion_runs` 并入队 `ingestion-jobs`，jobId 使用 runId。
+- 入队失败时 Version 与 Run 立即标记 FAILED（`INGESTION_QUEUE_UNAVAILABLE`），API 返回 503；原始文件保留，可通过 retry 重新创建 Run。
 - Worker 处理器 `IngestionProcessor` 只在 worker 进程注册。
 - 处理前将 Version/Run 置为 processing/parsing；成功后 Version/Run 为 READY_FOR_REVIEW，并记录 progress。
 - 重新处理同一 Run 会删除该 Version 的旧 Chunk 后重建，保持幂等。

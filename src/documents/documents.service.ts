@@ -8,6 +8,7 @@ import {
   Logger,
   NotFoundException,
   PayloadTooLargeException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { KnowledgeBasesService } from '../knowledge-bases/knowledge-bases.service.js';
@@ -84,8 +85,10 @@ export class DocumentsService {
 
     await this.storage.save(storageKey, validated.buffer);
 
+    let result: UploadResult;
+
     try {
-      const result = await this.repository.createDocument({
+      result = await this.repository.createDocument({
         documentId,
         versionId,
         ingestionRunId,
@@ -100,27 +103,19 @@ export class DocumentsService {
         sizeBytes: validated.sizeBytes,
         createdBy: userId,
       });
-
-      await this.ingestionQueue
-        .enqueue({
-          runId: result.ingestionRun.id,
-          workspaceId,
-          documentId: result.document.id,
-          documentVersionId: result.version.id,
-        })
-        .catch((error: unknown) => {
-          this.logger.error(
-            `Failed to enqueue ingestion run ${result.ingestionRun.id}: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          );
-        });
-
-      return result;
     } catch (error) {
       await this.storage.delete(storageKey);
       throw error;
     }
+
+    await this.enqueueOrMarkFailed(
+      result.ingestionRun.id,
+      result.version.id,
+      workspaceId,
+      result.document.id,
+    );
+
+    return result;
   }
 
   async uploadVersion(
@@ -167,8 +162,10 @@ export class DocumentsService {
 
     await this.storage.save(storageKey, validated.buffer);
 
+    let result: UploadResult;
+
     try {
-      const result = await this.repository.createVersion({
+      result = await this.repository.createVersion({
         documentId,
         versionId,
         ingestionRunId,
@@ -181,27 +178,19 @@ export class DocumentsService {
         sizeBytes: validated.sizeBytes,
         createdBy: userId,
       });
-
-      await this.ingestionQueue
-        .enqueue({
-          runId: result.ingestionRun.id,
-          workspaceId,
-          documentId: result.document.id,
-          documentVersionId: result.version.id,
-        })
-        .catch((error: unknown) => {
-          this.logger.error(
-            `Failed to enqueue ingestion run ${result.ingestionRun.id}: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          );
-        });
-
-      return result;
     } catch (error) {
       await this.storage.delete(storageKey);
       throw error;
     }
+
+    await this.enqueueOrMarkFailed(
+      result.ingestionRun.id,
+      result.version.id,
+      workspaceId,
+      result.document.id,
+    );
+
+    return result;
   }
 
   async listForKnowledgeBase(
@@ -329,30 +318,15 @@ export class DocumentsService {
 
     const runId = randomUUID();
 
+    let run: IngestionRun;
+
     try {
-      const run = await this.repository.retryVersion(
+      run = await this.repository.retryVersion(
         workspaceId,
         documentId,
         versionId,
         runId,
       );
-
-      await this.ingestionQueue
-        .enqueue({
-          runId: run.id,
-          workspaceId,
-          documentId,
-          documentVersionId: versionId,
-        })
-        .catch((error: unknown) => {
-          this.logger.error(
-            `Failed to enqueue retry run ${run.id}: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          );
-        });
-
-      return run;
     } catch (error) {
       if (error instanceof Error && error.message === 'VERSION_NOT_FAILED') {
         throw new ConflictException('VERSION_NOT_FAILED');
@@ -364,6 +338,9 @@ export class DocumentsService {
 
       throw error;
     }
+
+    await this.enqueueOrMarkFailed(run.id, versionId, workspaceId, documentId);
+    return run;
   }
 
   async publishVersion(
@@ -431,6 +408,31 @@ export class DocumentsService {
     }
 
     return this.repository.listChunks(documentId, versionId);
+  }
+
+  private async enqueueOrMarkFailed(
+    runId: string,
+    versionId: string,
+    workspaceId: string,
+    documentId: string,
+  ): Promise<void> {
+    try {
+      await this.ingestionQueue.enqueue({
+        runId,
+        workspaceId,
+        documentId,
+        documentVersionId: versionId,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Failed to enqueue ingestion run ${runId}: ${message}`);
+      await this.repository.markEnqueueFailure(runId, versionId, message);
+
+      throw new ServiceUnavailableException({
+        message: 'INGESTION_QUEUE_UNAVAILABLE',
+        code: 'INGESTION_QUEUE_UNAVAILABLE',
+      });
+    }
   }
 
   private async requireManager(

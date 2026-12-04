@@ -299,6 +299,29 @@ export class DocumentsRepository {
     return document ?? null;
   }
 
+  async markEnqueueFailure(
+    runId: string,
+    versionId: string,
+    errorMessage: string,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(documentVersions)
+        .set({ status: 'failed' })
+        .where(eq(documentVersions.id, versionId));
+      await tx
+        .update(ingestionRuns)
+        .set({
+          status: 'failed',
+          stage: 'failed',
+          errorCode: 'INGESTION_QUEUE_UNAVAILABLE',
+          errorMessage: errorMessage.slice(0, 2_000),
+          finishedAt: new Date(),
+        })
+        .where(eq(ingestionRuns.id, runId));
+    });
+  }
+
   async retryVersion(
     workspaceId: string,
     documentId: string,

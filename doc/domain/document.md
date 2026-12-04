@@ -30,7 +30,8 @@
 4. 计算 SHA-256；新版本与当前版本内容相同返回 `409 DOCUMENT_CONTENT_UNCHANGED`。
 5. 私有本地存储保存原文件。
 6. 同一事务创建 Document/Version/IngestionRun。
-7. 返回 202，版本与 Run 均为 QUEUED；不在 HTTP 请求内解析或 Embedding。
+7. 入队成功返回 202，版本与 Run 均为 QUEUED；不在 HTTP 请求内解析或 Embedding。
+8. 入队失败将 Run/Version 标记 FAILED 并返回 503，保留文件供 retry，不留下永久 QUEUED。
 
 存储使用 `StorageService`（本地 `STORAGE_ROOT`，默认 `var/storage`），Key 不暴露给客户端。对象存储 Adapter 可在后续替换。
 

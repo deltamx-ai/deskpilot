@@ -260,6 +260,7 @@ docker compose exec postgres psql -U deskpilot -d deskpilot_dev \
 - [部署基线](doc/deployment.md)
 - [API V1 实施记录](doc/plan/2026-12-02-api-v1-execution.md)
 - [Review 整改记录](doc/plan/2026-12-03-review-remediation.md)
+- [2026-12-04 Review 修复记录](doc/plan/2026-12-04-review-fixes.md)
 - [修复计划执行记录](doc/plan/2026-12-02-fix-plan-execution.md)
 - [审查报告](doc/review/2026-11-29-project-review.md)
 

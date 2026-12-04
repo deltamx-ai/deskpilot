@@ -2,6 +2,7 @@ import type { ParsedDocument, ParsedSection } from './parsing.types.js';
 
 interface PdfTextItem {
   str?: string;
+  hasEOL?: boolean;
 }
 
 interface PdfPage {
@@ -20,11 +21,23 @@ export async function parsePdf(buffer: Buffer): Promise<ParsedDocument> {
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
     const page = (await document.getPage(pageNumber)) as PdfPage;
     const text = await page.getTextContent();
-    const content = text.items
-      .map((item) => item.str ?? '')
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const lines: string[] = [];
+    let currentLine = '';
+
+    for (const item of text.items) {
+      currentLine += item.str ?? '';
+
+      if (item.hasEOL) {
+        lines.push(currentLine.trim());
+        currentLine = '';
+      }
+    }
+
+    if (currentLine.trim()) {
+      lines.push(currentLine.trim());
+    }
+
+    const content = lines.join('\n').trim();
 
     if (content) {
       sections.push({
